@@ -62,7 +62,7 @@ install_additional_setup() {
 
   # Install homebrew graphic app packages
   printf '%b' "\n\n${red}[base] =>${no_color} Install homebrew packages (graphic)\n\n"
-  for cask in brave-browser firefox insomnia mattermost openvpn-connect arc docker-desktop; do
+  for cask in brave-browser firefox insomnia mattermost openvpn-connect docker-desktop; do
     install_cask "$cask"
   done
 }
