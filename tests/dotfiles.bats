@@ -56,6 +56,38 @@ mode_of() {
   assert_output "contact@kevindb.dev ssh-rsa AAAAtest"
 }
 
+@test "create_allowed_signers reads the email and key set in an [include]d ~/.gitconfig.local" {
+  # As config/git/.gitconfig does: the identity lives in the included file only.
+  mkdir -p "$FAKE_HOME/.ssh"
+  echo 'ssh-ed25519 AAAAlocal owner@laptop' > "$FAKE_HOME/.ssh/signing.pub"
+  echo 'ssh-rsa AAAAother' > "$FAKE_HOME/.ssh/id_rsa.pub"
+  git config --file "$GITCONFIG" include.path "$FAKE_HOME/.gitconfig.local"
+  git config --file "$FAKE_HOME/.gitconfig.local" user.email "me@example.com"
+  git config --file "$FAKE_HOME/.gitconfig.local" user.signingkey "$FAKE_HOME/.ssh/signing.pub"
+  run_helper create_allowed_signers
+  assert_success
+  run cat "$FAKE_HOME/.ssh/allowed_signers"
+  assert_output "me@example.com ssh-ed25519 AAAAlocal owner@laptop"
+}
+
+@test "scripts/allowed-signers.sh runs create_allowed_signers again, after ~/.gitconfig.local is filled" {
+  mkdir -p "$FAKE_HOME/.ssh"
+  echo 'ssh-ed25519 AAAAagain' > "$FAKE_HOME/.ssh/id_ed25519.pub"
+  git config --file "$GITCONFIG" user.email "again@example.com"
+  run env HOME="$FAKE_HOME" GIT_CONFIG_GLOBAL="$GITCONFIG" GIT_CONFIG_NOSYSTEM=1 \
+    "$REPO_ROOT/scripts/allowed-signers.sh"
+  assert_success
+  run cat "$FAKE_HOME/.ssh/allowed_signers"
+  assert_output "again@example.com ssh-ed25519 AAAAagain"
+}
+
+@test "the ~/.gitconfig.local stub points to scripts/allowed-signers.sh" {
+  run_helper create_local_stubs
+  assert_success
+  run grep -F 'scripts/allowed-signers.sh' "$FAKE_HOME/.gitconfig.local"
+  assert_success
+}
+
 @test "create_allowed_signers writes nothing without a public key" {
   run_helper create_allowed_signers
   assert_success

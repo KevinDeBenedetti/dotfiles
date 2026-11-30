@@ -9,10 +9,10 @@
 # Renovate's docker manager keeps the digest current.
 FROM debian:bookworm-slim@sha256:96e378d7e6531ac9a15ad505478fcc2e69f371b10f5cdf87857c4b8188404716 AS base
 
-ARG DEBIAN_FRONTEND=noninteractive
-
+# DEBIAN_FRONTEND only for this step: os/debian/init.sh sets its own, and the
+# tests check that it does.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       bash \
       ca-certificates \
       curl \

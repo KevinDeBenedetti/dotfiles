@@ -31,7 +31,7 @@ Reuses existing SSH connections for faster subsequent logins to the same host.
 | Setting          | Value                | Description                              |
 | ---------------- | -------------------- | ---------------------------------------- |
 | `ControlMaster`  | `auto`               | Automatically start multiplexing         |
-| `ControlPath`    | `~/.ssh/cm-%r@%h:%p` | Socket path per user/host/port           |
+| `ControlPath`    | `~/.ssh/cm-%C`       | Socket path per connection (hashed)      |
 | `ControlPersist` | `60s`                | Keep master open 60 s after last session |
 
 ### Keepalive

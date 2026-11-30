@@ -140,10 +140,17 @@ fi
 # utils
 install_clt() {
   printf '%b' "\n\n${red}Optional.${no_color} Installs Command Line Tools for Xcode from softwareupdate...\n\n"
-  # This temporary file prompts the 'softwareupdate' utility to list the Command Line Tools
+  # This temporary file prompts the 'softwareupdate' utility to list the
+  # Command Line Tools; it is removed however the function ends.
   touch /tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress
-  PROD=$(softwareupdate -l | grep "\*.*Command Line" | tail -n 1 | sed 's/^[^C]* //')
-  softwareupdate -i "$PROD" --verbose;
+  trap 'rm -f /tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress; trap - RETURN' RETURN
+  PROD=$(softwareupdate -l | grep "\*.*Command Line" | tail -n 1 | sed 's/^[^C]* //' || true)
+  if [ -z "$PROD" ]; then
+    printf '%b' "${red}[error]${no_color} softwareupdate lists no Command Line Tools — install them with: xcode-select --install\n"
+    return 1
+  fi
+  # `|| return`: under set -e a failure would exit before the RETURN trap.
+  softwareupdate -i "$PROD" --verbose || return 1
   printf "\nCommand Line Tools version installed :\n%s\n\n" "$PROD"
 }
 
@@ -208,7 +215,7 @@ export HOMEBREW_NO_AUTO_UPDATE=1
 # Update brew once
 printf '%b' "\n${red}${i}.${no_color} Update homebrew\n\n"
 brew update --verbose || printf '%b' "\n${red}[warning]${no_color} brew update failed (non-fatal), continuing with existing index...\n\n"
-i=$(($i + 1))
+i=$((i + 1))
 
 # Install formula, skipping already-managed ones
 install_formula() {
@@ -224,12 +231,12 @@ printf '%b' "\n${red}${i}.${no_color} Install commons\n\n"
 for pkg in ca-certificates curl gnupg gsed gzip jq unzip wget xz; do
   install_formula "$pkg"
 done
-i=$(($i + 1))
+i=$((i + 1))
 
 # Install oh-my-zsh
 if [ ! -d "$HOME/.oh-my-zsh" ]; then
   printf '%b' "\n${red}${i}.${no_color} Install oh-my-zsh\n\n"
-  i=$(($i + 1))
+  i=$((i + 1))
 
   # Cloned at a pinned commit, no installer script (os/helpers/oh-my-zsh.sh).
   # shellcheck source=../helpers/oh-my-zsh.sh
@@ -241,7 +248,7 @@ fi
 # Install base profile
 if [[ "$INSTALL_BASE" = "true" ]]; then
   printf '%b' "\n${red}${i}.${no_color} Install base profile\n\n"
-  i=$(($i + 1))
+  i=$((i + 1))
 
   bash "$SCRIPT_PATH/setup-base.sh"
 
@@ -253,7 +260,7 @@ fi
 # Install extras profile
 if [[ "$INSTALL_EXTRAS" = "true" ]]; then
   printf '%b' "\n${red}${i}.${no_color} Install extras profile\n\n"
-  i=$(($i + 1))
+  i=$((i + 1))
 
   bash "$SCRIPT_PATH/setup-extras.sh"
 fi
@@ -278,7 +285,7 @@ fi
 # Install javascript profile
 if [[ "$INSTALL_JAVASCRIPT" = "true" ]]; then
   printf '%b' "\n${red}${i}.${no_color} Install javascript profile\n\n"
-  i=$(($i + 1))
+  i=$((i + 1))
 
   bash "$SCRIPT_PATH/setup-javascript.sh"
 fi
@@ -287,7 +294,7 @@ fi
 # Install python profile
 if [[ "$INSTALL_PYTHON" = "true" ]]; then
   printf '%b' "\n${red}${i}.${no_color} Install python profile\n\n"
-  i=$(($i + 1))
+  i=$((i + 1))
 
   bash "$SCRIPT_PATH/setup-python.sh"
 fi
@@ -296,7 +303,7 @@ fi
 # Install ai profile
 if [[ "$INSTALL_AI" = "true" ]]; then
   printf '%b' "\n${red}${i}.${no_color} Install ai profile\n\n"
-  i=$(($i + 1))
+  i=$((i + 1))
 
   bash "$SCRIPT_PATH/setup-ai.sh"
 fi
@@ -310,12 +317,9 @@ source "$HELPERS_DIR/dotfiles.sh"
 # Link dotfiles
 if [[ "$COPY_DOTFILES" = "true" ]]; then
   printf '%b' "\n${red}${i}.${no_color} Link dotfiles\n\n"
-  i=$(($i + 1))
+  i=$((i + 1))
 
   mkdir -p "$HOME/.config"
-  backup_if_exists "$HOME/.zshrc"
-  # .zshrc needs machine-specific edits (sed alias, brew paths) so we copy instead of symlink
-  cp "$CONFIG_DIR/zsh/.zshrc" "$HOME/.zshrc" && gsed -i 's/^# alias sed=.*/alias sed="gsed"/g' "$HOME/.zshrc"
   link_shared_configs "$CONFIG_DIR"
 
   # SSH allowed_signers, per-machine override stubs, and VS Code config — shared
@@ -323,18 +327,13 @@ if [[ "$COPY_DOTFILES" = "true" ]]; then
   create_allowed_signers
   create_local_stubs
   install_vscode_config "$CONFIG_DIR" "$HOME/Library/Application Support/Code/User"
-
-  # Update brew links if architecture is arm64
-  if [ "$(uname -m)" = "arm64" ] || [ "$(uname -m)" = "aarch64" ]; then
-    gsed -i 's/\/usr\/local/\/opt\/homebrew/g' "$HOME/.zshrc"
-  fi
 fi
 
 
 # Install cli completions
 if [[ "$INSTALL_COMPLETIONS" = "true" ]]; then
   printf '%b' "\n${red}${i}.${no_color} Install cli completions\n\n"
-  i=$(($i + 1))
+  i=$((i + 1))
 
   bash "$HELPERS_DIR/completions.sh"
   # Shared with the other init script (os/helpers/oh-my-zsh.sh).

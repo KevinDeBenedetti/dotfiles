@@ -26,6 +26,15 @@ User-level Claude Code settings and the system-wide managed policy.
 > three together. `tests/agent-hooks.bats` fails when one of this file's Bash
 > denies is missing from OpenCode or from the Copilot guard, or when a file
 > denied for reading can still be edited.
+>
+> The secret paths come from one source, `config/agents/guardrails.json`: one
+> deny list for reading and writing, and the exceptions (`.env.example`, the
+> public SSH files). `scripts/gen-guardrails.sh --write` renders them into the
+> four files (this one, `managed-settings.json`, OpenCode's `permission.read` /
+> `permission.edit`, the marked block of the Copilot guard) and leaves every
+> other rule as written; `tests/guardrails.bats` runs `--check`, which fails
+> when a file differs from the source. Agents may not write these files: the
+> owner runs `--write`, then re-installs the managed policy.
 
 ## Project instructions (`AGENTS.md` / `CLAUDE.md`)
 

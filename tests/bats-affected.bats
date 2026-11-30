@@ -25,27 +25,24 @@ select_for() {
 }
 
 @test "a changed test file selects itself, and a test helper the file using it" {
-  select_for tests/kubernetes.bats tests/project-board-harness.mjs
+  # init.bats reads the Docker image's own settings by path.
+  select_for tests/kubernetes.bats tests/docker/Dockerfile.test
   assert_success
   assert_line tests/kubernetes.bats
-  assert_line tests/project-board.bats
+  assert_line tests/init.bats
   refute_line ALL
 }
 
 @test "a file no test names by path is covered through the directory a test names" {
-  # .github/project-board/board.mjs: project-board.bats names the directory.
-  select_for .github/project-board/board.mjs docs/setup/debian.md
+  # config/ollama/modelfiles/README.md: ollama-bootstrap.bats names the directory.
+  select_for config/ollama/modelfiles/README.md docs/setup/debian.md
   assert_success
-  assert_line tests/project-board.bats
+  assert_line tests/ollama/ollama-bootstrap.bats
   assert_line tests/init.bats
   refute_line ALL
 }
 
 @test "an incidental mention does not hide the tests of the file's directory" {
-  # configs.bats names plan.mjs once; project-board.bats tests it through its
-  # directory.
-  select_for .github/project-board/plan.mjs
-  assert_line tests/project-board.bats
   # fetch.sh is sourced by the other helpers: their tests run too.
   select_for os/helpers/fetch.sh
   assert_line tests/fetch.bats

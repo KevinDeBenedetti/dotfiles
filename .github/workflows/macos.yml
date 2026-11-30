@@ -1,0 +1,55 @@
+---
+name: macOS
+
+# The macOS install path, which the Debian Docker targets of CI/CD cannot
+# cover: Homebrew formulae and casks, gsed, Bash 3.2. Weekly as well, since
+# homebrew-core disables or renames a package without any change here.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'os/macos/**'
+      - 'os/helpers/**'
+      - 'scripts/brew-audit.sh'
+      - '.github/workflows/macos.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'os/macos/**'
+      - 'os/helpers/**'
+      - 'scripts/brew-audit.sh'
+      - '.github/workflows/macos.yml'
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  brew-audit:
+    name: Formulae and casks are available
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check every formula and cask of os/macos
+        run: scripts/brew-audit.sh
+
+  install:
+    name: Lite install (base, javascript, python, dotfiles)
+    needs: brew-audit
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The runner has the Command Line Tools and Homebrew already.
+      - name: Run os/macos/init.sh
+        run: os/macos/init.sh -l -p base,javascript,python -d

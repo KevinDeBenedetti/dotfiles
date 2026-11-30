@@ -134,63 +134,45 @@ fixture_commit() {
   assert_output --regexp "^zsh-completions https://github\.com/zsh-users/zsh-completions\.git [0-9a-f]{40} $BATS_TEST_TMPDIR/plugins/zsh-completions$"
 }
 
-# zshrc_with_fpath_comment — a ~/.zshrc as config/zsh/.zshrc ships it: the
-# zsh-completions fpath line commented out.
-zshrc_with_fpath_comment() {
-  mkdir -p "$HOME"
-  grep -E 'zsh-completions|^source \$ZSH' "$REPO_ROOT/config/zsh/.zshrc" > "$HOME/.zshrc"
-  grep -q '^# fpath+=.*zsh-completions/src$' "$HOME/.zshrc" || fail "config/zsh/.zshrc lost the commented fpath line"
-}
-
-@test "setup_zsh_completions clones into oh-my-zsh's custom plugins and enables its fpath line once" {
+@test "setup_zsh_completions clones into oh-my-zsh's custom plugins once, never editing ~/.zshrc" {
   export HOME="$BATS_TEST_TMPDIR/home"
   unset ZSH ZSH_CUSTOM
-  zshrc_with_fpath_comment
+  mkdir -p "$HOME"
+  echo 'linked or not, left alone' > "$HOME/.zshrc"
   install_zsh_completions() { echo "clone $1"; mkdir -p "$1"; }
   run setup_zsh_completions
   assert_success
   assert_output "clone $HOME/.oh-my-zsh/custom/plugins/zsh-completions"
-  run grep -c '^fpath+=.*zsh-completions/src$' "$HOME/.zshrc"
-  assert_output "1"
   run setup_zsh_completions
   assert_success
   assert_output --partial "already present"
-  run grep -c 'zsh-completions/src' "$HOME/.zshrc"
-  assert_output "1"
+  run cat "$HOME/.zshrc"
+  assert_output 'linked or not, left alone'
 }
 
 @test "setup_zsh_completions follows ZSH_CUSTOM" {
   export HOME="$BATS_TEST_TMPDIR/home" ZSH_CUSTOM="$BATS_TEST_TMPDIR/custom"
-  zshrc_with_fpath_comment
   install_zsh_completions() { echo "clone $1"; }
   run setup_zsh_completions
   assert_output "clone $BATS_TEST_TMPDIR/custom/plugins/zsh-completions"
 }
 
-@test "setup_zsh_completions leaves a linked .zshrc (the repo's own file) alone" {
+@test "setup_zsh_completions fails when the clone fails" {
   export HOME="$BATS_TEST_TMPDIR/home"
   unset ZSH ZSH_CUSTOM
-  mkdir -p "$HOME/.oh-my-zsh/custom/plugins/zsh-completions"
-  echo '# fpath+=${ZSH_CUSTOM:-${ZSH:-~/.oh-my-zsh}/custom}/plugins/zsh-completions/src' > "$BATS_TEST_TMPDIR/tracked-zshrc"
-  ln -s "$BATS_TEST_TMPDIR/tracked-zshrc" "$HOME/.zshrc"
-  run setup_zsh_completions
-  assert_success
-  assert_output --partial "linked"
-  run grep -c '^# fpath' "$BATS_TEST_TMPDIR/tracked-zshrc"
-  assert_output "1"
-  [ -L "$HOME/.zshrc" ]
-}
-
-@test "setup_zsh_completions fails, leaving .zshrc unchanged, when the clone fails" {
-  export HOME="$BATS_TEST_TMPDIR/home"
-  unset ZSH ZSH_CUSTOM
-  zshrc_with_fpath_comment
-  cp "$HOME/.zshrc" "$BATS_TEST_TMPDIR/before"
   install_zsh_completions() { return 1; }
   run setup_zsh_completions
   assert_failure
-  run diff "$BATS_TEST_TMPDIR/before" "$HOME/.zshrc"
-  assert_success
+}
+
+@test ".zshrc adds zsh-completions to fpath when it is cloned, before oh-my-zsh runs compinit" {
+  # The linked .zshrc cannot be edited per machine: the line tests the dir.
+  local zshrc="$REPO_ROOT/config/zsh/.zshrc" fpath_line omz_line
+  fpath_line=$(grep -n '^\[\[ -d .*plugins/zsh-completions/src \]\] && fpath+=' "$zshrc" | cut -d: -f1)
+  omz_line=$(grep -n '^source \$ZSH/oh-my-zsh.sh' "$zshrc" | cut -d: -f1)
+  [ -n "$fpath_line" ] && [ -n "$omz_line" ] && [ "$fpath_line" -lt "$omz_line" ]
+  run grep -n '^# fpath+=' "$zshrc"
+  assert_failure
 }
 
 @test "both init scripts run the shared completions step, with no copy of their own" {

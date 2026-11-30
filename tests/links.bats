@@ -208,8 +208,8 @@ run_link_shared_configs() {
 }
 
 @test "backup_if_exists keeps the first backup of the day when it runs twice" {
-  # The init scripts copy .zshrc instead of linking it: a second run the same
-  # day must not back up the installed copy over the user's original.
+  # A second run the same day must not back up what the first run installed
+  # over the user's original.
   echo "the user's original" > "$FAKE_HOME/.zshrc"
   run bash -c "source '$REPO_ROOT/os/helpers/links.sh'
     backup_if_exists '$FAKE_HOME/.zshrc'
@@ -317,4 +317,22 @@ vscode_user_in_fake_home() {
   assert_success
   assert_symlink_to "$CONFIG_DIR/zsh/.zshrc" "$FAKE_HOME/.zshrc"
   assert_symlink_to "$CONFIG_DIR/git/.gitconfig" "$FAKE_HOME/.gitconfig"
+}
+
+@test "link_shared_configs links ~/.zshrc, backing up a copied one (issue 162)" {
+  # An earlier install copied .zshrc: it is backed up, then replaced by the link.
+  echo "an old copy" > "$FAKE_HOME/.zshrc"
+  run run_link_shared_configs
+  assert_success
+  assert_symlink_to "$CONFIG_DIR/zsh/.zshrc" "$FAKE_HOME/.zshrc"
+  run bash -c "cat '$FAKE_HOME'/.zshrc.bak.*"
+  assert_output "an old copy"
+}
+
+@test "the init scripts link .zshrc through link_shared_configs, never copy or rewrite it" {
+  local f
+  for f in os/macos/init.sh os/debian/init.sh; do
+    run grep -nE '(cp|gsed|sed -i).*\.zshrc' "$REPO_ROOT/$f"
+    assert_failure
+  done
 }

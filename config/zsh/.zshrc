@@ -54,22 +54,27 @@ if ! type brew &>/dev/null; then
   unset _brew
 fi
 if type brew &>/dev/null; then
+  # brew shellenv exports HOMEBREW_PREFIX; ask brew (a Ruby process) only when
+  # it was put on PATH another way.
+  : "${HOMEBREW_PREFIX:=$(brew --prefix)}"
+
   # configure brew fpath
-  FPATH="$(brew --prefix)/share/zsh/site-functions:${FPATH}"
+  FPATH="$HOMEBREW_PREFIX/share/zsh/site-functions:${FPATH}"
 
   # aliases
   alias bcu="brew outdated --cask --greedy | awk '{print \$1}' | xargs brew reinstall --cask"
 
   # use homebrew packages instead of default system packages (supports both Intel /usr/local and ARM /opt/homebrew)
-  export PATH="$(brew --prefix)/bin:$(brew --prefix)/sbin:$PATH"
+  export PATH="$HOMEBREW_PREFIX/bin:$HOMEBREW_PREFIX/sbin:$PATH"
 
   # lesspipe.sh
-  [[ -x "$(brew --prefix)/bin/lesspipe.sh" ]] && export LESSOPEN="|$(brew --prefix)/bin/lesspipe.sh %s"
+  [[ -x "$HOMEBREW_PREFIX/bin/lesspipe.sh" ]] && export LESSOPEN="|$HOMEBREW_PREFIX/bin/lesspipe.sh %s"
 fi
 
 # add common completion
 export COMPLETION_DIR=$HOME/.oh-my-zsh/completions
-# fpath+=${ZSH_CUSTOM:-${ZSH:-~/.oh-my-zsh}/custom}/plugins/zsh-completions/src
+# zsh-completions, once `init.sh -c` cloned it (before compinit, run by oh-my-zsh)
+[[ -d ${ZSH_CUSTOM:-${ZSH:-~/.oh-my-zsh}/custom}/plugins/zsh-completions/src ]] && fpath+=(${ZSH_CUSTOM:-${ZSH:-~/.oh-my-zsh}/custom}/plugins/zsh-completions/src)
 
 # fzf key bindings and completion (CTRL-T, CTRL-R, ALT-C). Added here, once
 # PATH is complete, and only where fzf is installed: without it the plugin
@@ -79,7 +84,7 @@ export COMPLETION_DIR=$HOME/.oh-my-zsh/completions
 source $ZSH/oh-my-zsh.sh
 
 # aliases
-# alias sed="gsed"
+(( $+commands[gsed] )) && alias sed=gsed
 alias cs="cheat_glow"
 alias dc="docker compose"
 alias dcu="docker compose up -d"
@@ -137,9 +142,6 @@ fi
 [ -f "$HOME/.config/dotfiles/functions.sh" ] && source "$HOME/.config/dotfiles/functions.sh"
 [ -f "$HOME/.config/dotfiles/functions-completion.sh" ] && source "$HOME/.config/dotfiles/functions-completion.sh"
 [ -f "$HOME/.config/dotfiles/functions-dso.sh" ] && source "$HOME/.config/dotfiles/functions-dso.sh"
-
-# gpg
-export GPG_TTY=$(tty)
 
 # tldr++: the pages of the running OS
 case "$(uname)" in

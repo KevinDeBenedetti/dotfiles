@@ -375,3 +375,28 @@ bootstrap_block() {
     assert_success
   done
 }
+
+@test "Debian init.sh keeps apt from prompting, through sudo too" {
+  local script="$REPO_ROOT/os/debian/init.sh" export_line first_apt
+  # Exported before the first apt-get, so the setup-*.sh scripts inherit it.
+  export_line=$(grep -n '^export DEBIAN_FRONTEND=noninteractive$' "$script" | head -n1 | cut -d: -f1)
+  first_apt=$(grep -n 'apt-get' "$script" | head -n1 | cut -d: -f1)
+  [ -n "$export_line" ] && [ -n "$first_apt" ] && [ "$export_line" -lt "$first_apt" ]
+  # sudo resets the environment (env_reset): $SUDO passes it explicitly.
+  run grep -E '^  SUDO="sudo DEBIAN_FRONTEND=noninteractive"$' "$script"
+  assert_success
+  run grep -E '_BOOTSTRAP_SUDO="sudo DEBIAN_FRONTEND=noninteractive"' "$script"
+  assert_success
+  # A changed packaged config file keeps the local version, without a prompt.
+  run grep -cE 'apt-get (upgrade|install) .*"\$\{APT_KEEP_CONF\[@\]\}"' "$script"
+  assert_output 3
+  run grep -E '^APT_KEEP_CONF=\(-o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold\)$' "$script"
+  assert_success
+}
+
+@test "the Docker image does not set DEBIAN_FRONTEND for the scripts: init.sh does" {
+  # Only the image's own apt step sets it, inline: no ARG or ENV leaks into
+  # the scripts' environment and hides a prompt they would hit on a VPS.
+  run grep -nE '^(ARG|ENV)[[:space:]].*DEBIAN_FRONTEND' "$REPO_ROOT/tests/docker/Dockerfile.test"
+  assert_failure
+}

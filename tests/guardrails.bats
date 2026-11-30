@@ -1,0 +1,95 @@
+#!/usr/bin/env bats
+
+# Tests for scripts/gen-guardrails.sh and the source it renders,
+# config/agents/guardrails.json: the committed guardrail files match the
+# source, and a rendering keeps every rule it does not own.
+
+setup() {
+  DIR="$(cd "$(dirname "$BATS_TEST_FILENAME")" && pwd)"
+  REPO_ROOT="$(cd "$DIR/.." && pwd)"
+  GEN="$REPO_ROOT/scripts/gen-guardrails.sh"
+
+  load 'test_helper/bats-support/load'
+  load 'test_helper/bats-assert/load'
+
+  # A copy of the four targets and the source, for the renderings.
+  COPY="$BATS_TEST_TMPDIR/root"
+  mkdir -p "$COPY/config"
+  cp -R "$REPO_ROOT/config/agents" "$REPO_ROOT/config/claude" "$REPO_ROOT/config/opencode" \
+    "$REPO_ROOT/config/copilot" "$COPY/config/"
+}
+
+@test "the committed guardrails match config/agents/guardrails.json" {
+  run "$GEN" --check
+  assert_success
+}
+
+@test "--write then --check: a rendering is stable" {
+  GUARDRAILS_ROOT="$COPY" run "$GEN" --write
+  assert_success
+  GUARDRAILS_ROOT="$COPY" run "$GEN" --check
+  assert_success
+  assert_output ""
+}
+
+@test "every secret of the source is denied for reading and writing in each target" {
+  GUARDRAILS_ROOT="$COPY" "$GEN" --write >/dev/null
+  local s="$COPY/config/agents/guardrails.json" f p
+  for f in settings managed-settings; do
+    while IFS= read -r p; do
+      run jq -e --arg p "$p" '(.sandbox.filesystem.denyRead | index($p)) and (.sandbox.filesystem.denyWrite | index($p))' "$COPY/config/claude/$f.json"
+      assert_success
+    done < <(jq -r '.secrets.deny[]' "$s")
+    # permissions.deny: Read and Edit of each path, .env.* as its variants.
+    while IFS= read -r p; do
+      run jq -e --arg p "$p" '(.permissions.deny | index("Read(\($p))")) and (.permissions.deny | index("Edit(\($p))"))' "$COPY/config/claude/$f.json"
+      assert_success
+    done < <(jq -r '.secrets as $s | $s.deny[] | if . == "**/.env.*" then $s.claudeEnvVariants[] else . end' "$s")
+  done
+  run jq -r '[.permission.read, .permission.edit][] | to_entries[] | select(.value == "deny") | .key' "$COPY/config/opencode/opencode.json"
+  assert_line '*.env.*'
+  assert_line '~/.netrc'
+  # Writing: only .env.example is excepted, never the SSH client files.
+  run jq -r '.permission.edit["~/.ssh/config"] // "unset"' "$COPY/config/opencode/opencode.json"
+  assert_output unset
+}
+
+@test "a rendering keeps the rules it does not own, in place" {
+  GUARDRAILS_ROOT="$COPY" "$GEN" --write >/dev/null
+  local f
+  for f in settings managed-settings; do
+    # Commands and other directories are not secret paths.
+    run jq -r '[.permissions.deny[] | select(startswith("Bash("))] == ([input.permissions.deny[] | select(startswith("Bash("))])' \
+      "$COPY/config/claude/$f.json" "$REPO_ROOT/config/claude/$f.json"
+    assert_output true
+  done
+  run jq -e '.sandbox.filesystem.denyWrite | index("~/.dotfiles/**")' "$COPY/config/claude/settings.json"
+  assert_success
+  run jq -r '.permission.bash == (input.permission.bash)' "$COPY/config/opencode/opencode.json" "$REPO_ROOT/config/opencode/opencode.json"
+  assert_output true
+  run bash -n "$COPY/config/copilot/hooks/agent-guard.sh"
+  assert_success
+}
+
+@test "the Copilot guard denies the secrets and lets the exceptions through" {
+  GUARDRAILS_ROOT="$COPY" "$GEN" --write >/dev/null
+  eval "$(sed -n '/^is_sensitive_path() {/,/^}/p' "$COPY/config/copilot/hooks/agent-guard.sh")"
+  local p
+  for p in /p/.env /p/.env.production /p/app.env /p/tls.pem /p/tls.key /home/u/.ssh/id_work \
+    /home/u/.aws/credentials /home/u/.gnupg/pubring.kbx /home/u/.netrc /home/u/.npmrc \
+    /home/u/.kube/config /home/u/.claude/.credentials.json /home/u/.config/opencode/llm-api-key; do
+    is_sensitive_path "$p" || fail "$p is not denied"
+  done
+  for p in /p/.env.example /home/u/.ssh/id_work.pub /home/u/.ssh/config /home/u/.ssh/config.d/infra.conf \
+    /home/u/.ssh/known_hosts /p/README.md; do
+    ! is_sensitive_path "$p" || fail "$p is denied"
+  done
+}
+
+@test "a target without the Copilot markers gets them, once" {
+  GUARDRAILS_ROOT="$COPY" "$GEN" --write >/dev/null
+  run grep -c '# >>> secret paths' "$COPY/config/copilot/hooks/agent-guard.sh"
+  assert_output 1
+  run grep -c '# <<< secret paths' "$COPY/config/copilot/hooks/agent-guard.sh"
+  assert_output 1
+}

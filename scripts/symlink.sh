@@ -9,10 +9,7 @@ source "$DOTFILES_DIR/os/helpers/links.sh"
 
 echo "🔗 Creating symlinks..."
 
-# Zsh — symlinked here; the OS init scripts copy it instead (machine-specific edits)
-link_with_backup "$CONFIG_DIR/zsh/.zshrc" "$HOME/.zshrc"
-
-# Everything shared with the OS init scripts (git, proto, shell, claude, ssh, …)
+# Everything shared with the OS init scripts (zsh, git, proto, shell, claude, ssh, …)
 link_shared_configs "$CONFIG_DIR"
 
 echo "✅ Symlinks created"

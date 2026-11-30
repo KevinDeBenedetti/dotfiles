@@ -159,7 +159,8 @@ check_cert() {
 		printf "  check_cert <url>   Print cert infos.\n"
 		;;
 	*)
-		curl -w '%{certs}' -k "$1"
+		# -k: an invalid certificate is shown, not refused; the page is dropped.
+		curl -sS -k -o /dev/null -w '%{certs}' "$1"
 		;;
 	esac
 }

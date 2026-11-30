@@ -19,7 +19,9 @@ Host *
 
   # Reuse existing connections (faster repeat logins)
   ControlMaster auto
-  ControlPath ~/.ssh/cm-%r@%h:%p
+  # %C: a hash of the connection, so a long host name cannot exceed the
+  # 104-byte socket path limit of macOS.
+  ControlPath ~/.ssh/cm-%C
   ControlPersist 60s
 
   # Keep connection alive
