@@ -68,7 +68,9 @@ domain allowlist, no unsandboxed commands, and bypass-permissions mode disabled.
 `"attribution": {"commit": "", "pr": ""}` turns off the footer Claude Code
 adds by default: the `Co-Authored-By` trailer on commits and the
 "Generated with Claude Code" line on pull request descriptions. Both keys
-must be present: a missing key falls back to the default footer. Issues and
+must be present: a missing key falls back to the default footer.
+`"sessionUrl": false` also drops the claude.ai session link added to commits
+and pull requests made from web or Remote Control sessions. Issues and
 comments have no setting; the "no AI attribution" rule in `AGENTS.md`
 covers them.
 

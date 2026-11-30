@@ -11,7 +11,7 @@ metadata:
 Take the current branch to an up-to-date pull request, following the
 `git-workflow` skill (`~/.claude/skills/git-workflow/SKILL.md`): load it first,
 and hand every command over in its runnable format. The title and the body
-read as the owner's own work: no AI attribution.
+read as the owner's own work: no AI attribution, no AI tool named.
 
 <!-- Single source shared by Claude Code, OpenCode and VS Code Copilot
      (linked by os/helpers/links.sh). Keep it tool-neutral. -->

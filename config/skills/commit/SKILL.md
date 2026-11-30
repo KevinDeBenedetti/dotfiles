@@ -13,7 +13,8 @@ tied to the GitHub issue it closes. Load the `git-workflow` skill
 (`~/.claude/skills/git-workflow/SKILL.md`) for the hand-over and the
 `commit-types` skill (`~/.claude/skills/commit-types/SKILL.md`) for every
 message, first. Everything you write — messages, pull request, issue text — is
-in English and reads as the owner's own work: no AI attribution.
+in English and reads as the owner's own work: no AI attribution,
+no AI tool named, scope included.
 
 <!-- Single source shared by Claude Code, OpenCode and VS Code Copilot
      (linked by os/helpers/links.sh). Keep it tool-neutral. -->

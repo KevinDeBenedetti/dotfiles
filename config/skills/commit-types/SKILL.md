@@ -41,7 +41,10 @@ Every commit message is a Conventional Commit — never free-form text:
   A commit you propose to the owner is handed over as a runnable
   `git add … && git commit -m …` command instead: see the `git-workflow` skill.
 - The message reads as the owner's own: no AI attribution, no
-  `Co-Authored-By` trailer naming an AI.
+  `Co-Authored-By` trailer naming an AI, and no AI tool named (Claude,
+  Copilot, OpenCode…) in the header, scope included, or the body. A change
+  to an agent's config takes the scope of its area: `settings`, `skills`,
+  `hooks`.
 
 Spec: <https://www.conventionalcommits.org/en/v1.0.0/>.
 

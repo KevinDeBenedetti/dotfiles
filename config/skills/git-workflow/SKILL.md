@@ -62,7 +62,7 @@ git checkout -b fix/42-retry-uploads
 
 - Name: `<type>/<slug>`, the type the commit will take (`commit-types`), the
   slug two to five lowercase words joined by `-`; `<type>/<number>-<slug>` for
-  an issue. It must be free: `git branch --all --list '*<name>'` prints nothing.
+  an issue, with no AI tool in a branch name. It must be free: `git branch --all --list '*<name>'` prints nothing.
 - `git checkout -b` takes the uncommitted changes along: the owner can run it
   before, during or after the work. Carry on meanwhile.
 - Commits already made on the shared branch, and not pushed, go along too.
@@ -79,7 +79,8 @@ git checkout -b fix/42-retry-uploads
 A branch the Claude desktop app generated for the session,
 `<prefix>/<words>-<6 hex>` (`claude/fix-login-redirect-a1b2c3`), with no
 upstream yet, is yours to rename after the work, before the first change:
-`git branch -m <type>/<slug>`. Read [session-branch.md](./session-branch.md)
+`git branch -m <type>/<slug>`, so no `claude/` prefix ever reaches the
+remote. Read [session-branch.md](./session-branch.md)
 first: how to tell such a branch, and the rename that fails on a read-only
 `.git/config`.
 
@@ -145,8 +146,8 @@ is rebased (below).
   template, `## Summary` — what changed and why, a few bullets — and
   `## Evidence` — the checks run and their result. Then one `Fixes #<number>`
   line per issue the branch closes. In English, with nothing that could not go
-  in a commit (no secret, no real IP address or host name), and no AI
-  attribution.
+  in a commit (no secret, no real IP address or host name), no AI
+  attribution and no AI tool named, in the title too.
 - Write the body to `PR_BODY.md` in the git directory, as above: out of the
   working tree and of every commit, one per worktree. Show it in the chat
   too. When that directory is not writable at all, keep the file elsewhere

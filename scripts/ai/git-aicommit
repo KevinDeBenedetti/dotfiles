@@ -91,7 +91,9 @@ Format (must satisfy release-please's default Conventional Commits parser):
     - NEVER use 'refactor' (house rule: release-please would hide it like
       'chore'; this repo uses 'chore' for a refactor with no user-facing effect).
   - <scope> is optional: the most relevant module/area touched. Omit it when the
-    change spans many unrelated areas.
+    change spans many unrelated areas. Name no AI tool (Claude, Copilot,
+    OpenCode...) in the scope or anywhere in the message: a change to an
+    agent's config takes its area ('settings', 'skills', 'hooks').
   - Append '!' immediately before the colon (e.g. 'feat(api)!:') ONLY for a
     breaking change; it is what release-please reads to cut a breaking release.
     Add a 'BREAKING CHANGE: <what broke>' footer (uppercase) when the summary
