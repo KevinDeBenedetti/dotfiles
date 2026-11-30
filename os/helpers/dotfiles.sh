@@ -13,11 +13,14 @@ no_color="${no_color:-}"
 # verify. The key is the one git signs with (user.signingkey: a path, or a
 # literal `key::`/`ssh-…` key), else the first ~/.ssh/id_*.pub, ed25519 first.
 # Only this key's line is replaced: the other signers in the file stay.
+# --includes: the identity usually lives in ~/.gitconfig.local, [include]d by
+# config/git/.gitconfig, and `git config --global` alone does not follow it.
+# scripts/allowed-signers.sh runs this again once that file is filled.
 create_allowed_signers() {
   local allowed_signers="$HOME/.ssh/allowed_signers"
   local git_email configured key="" candidate key_id
-  git_email=$(git config --global user.email 2>/dev/null || echo "contact@kevindb.dev")
-  configured=$(git config --global user.signingkey 2>/dev/null || true)
+  git_email=$(git config --global --includes user.email 2>/dev/null || echo "contact@kevindb.dev")
+  configured=$(git config --global --includes user.signingkey 2>/dev/null || true)
   case "$configured" in
     "") ;;
     key::*) key="${configured#key::}" ;;
@@ -81,6 +84,9 @@ EOF
 # [user]
 # 	email = you@example.com
 # 	signingkey = ~/.ssh/id_rsa.pub
+#
+# Then run scripts/allowed-signers.sh from the dotfiles clone, so that
+# `git log --show-signature` trusts this email and key.
 EOF
     printf '%b' "${red}[local]${no_color} Created stub: ~/.gitconfig.local\n"
   fi

@@ -1,0 +1,69 @@
+---
+name: Renovate sums
+
+# Renovate bumps the version (or commit) of the checksum-pinned tools, not the
+# SHA-256 pinned next to it, and the install refuses a download whose sum does
+# not match. On Renovate's pull requests, scripts/update-sums.sh rewrites the
+# sums from the release assets' digests and this job pushes the result.
+#
+# The push uses a GitHub App token: a push made with GITHUB_TOKEN does not
+# start the CI/CD workflow again, so the pull request would keep the checks of
+# the commit without the sums. Setup: docs/getting-started.md#renovate-sums.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: renovate-sums-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  sums:
+    name: Rewrite the pinned SHA-256
+    # Renovate's own branches of this repository only: a fork gets no secret,
+    # and nobody else's pull request is pushed to.
+    if: >-
+      ${{ startsWith(github.head_ref, 'renovate/')
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login == 'renovate[bot]' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app
+        with:
+          client-id: ${{ vars.SUMS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.SUMS_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.head_ref }}
+          token: ${{ steps.app.outputs.token }}
+          # Kept for the push below; this job runs no third-party code after it.
+          persist-credentials: true
+
+      - name: Rewrite the sums
+        # Reads public release metadata only.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/update-sums.sh
+
+      - name: Push the sums
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if git diff --quiet; then
+            echo "The pinned sums already match."
+            exit 0
+          fi
+          user_id=$(gh api "/users/${APP_SLUG}[bot]" --jq .id)
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${user_id}+${APP_SLUG}[bot]@users.noreply.github.com"
+          git commit -am "chore(deps): update the pinned SHA-256 sums"
+          git push origin "HEAD:${HEAD_REF}"

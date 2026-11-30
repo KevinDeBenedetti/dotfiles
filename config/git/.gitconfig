@@ -7,7 +7,9 @@
 	showUntrackedFiles = all
 [diff]
 	wordRegex = .
-	tool = meld
+	tool = vscode
+[difftool "vscode"]
+	cmd = code --wait --diff \"$LOCAL\" \"$REMOTE\"
 [branch]
 	autosetuprebase = always
 	autoSetupMerge = simple

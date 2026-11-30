@@ -75,11 +75,12 @@ Core CLI tools installed via Homebrew. Split into lite (always) and additional (
 | [`direnv`](https://direnv.net)                                                    | Per-directory environment loader                                        |
 | [`fzf`](https://github.com/junegunn/fzf)                                          | Fuzzy finder for shell history, files, and more                         |
 | `gettext`                                                                         | GNU gettext utilities (`envsubst`, …)                                   |
+| [`gh`](https://cli.github.com)                                                    | GitHub CLI; the issue and pull request skills run through it            |
 | [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager) | HTTPS Git credential helper behind `credential.helper = manager` (cask) |
 | [`helm`](https://helm.sh)                                                         | Kubernetes package manager                                              |
 | [`kubectl`](https://kubernetes.io/docs/reference/kubectl/)                        | Kubernetes command-line client                                          |
 | [`sshs`](https://github.com/quantumsheep/sshs)                                    | Interactive SSH host selector (reads `~/.ssh/config`)                   |
-| [`terraform`](https://developer.hashicorp.com/terraform)                          | Infrastructure as code                                                  |
+| [`terraform`](https://developer.hashicorp.com/terraform)                          | Infrastructure as code, from the `hashicorp/tap` tap                    |
 | `tree`                                                                            | Directory tree visualizer                                               |
 | `watch`                                                                           | Repeat a command at intervals                                           |
 | [`yq`](https://mikefarah.gitbook.io/yq)                                           | Portable YAML/JSON/TOML processor                                       |
@@ -94,7 +95,6 @@ Core CLI tools installed via Homebrew. Split into lite (always) and additional (
 
 | Tool                                                        | Description                                       |
 | ----------------------------------------------------------- | ------------------------------------------------- |
-| [`gh`](https://cli.github.com)                              | GitHub CLI — PRs, issues, repos from the terminal |
 | [`k9s`](https://k9scli.io)                                  | Terminal UI for Kubernetes clusters               |
 | [`lazygit`](https://github.com/jesseduffield/lazygit)       | Terminal UI for Git                               |
 | [`lazydocker`](https://github.com/jesseduffield/lazydocker) | Terminal UI for Docker                            |
@@ -164,7 +164,7 @@ Running `-d` symlinks (or copies) config files from the repository into `$HOME`.
 
 | Source                          | Target                                                        | Method   |
 | ------------------------------- | ------------------------------------------------------------- | -------- |
-| `config/zsh/.zshrc`             | `~/.zshrc`                                                    | copy¹    |
+| `config/zsh/.zshrc`             | `~/.zshrc`                                                    | symlink¹ |
 | `config/git/.gitconfig`         | `~/.gitconfig`                                                | symlink  |
 | `config/git/ignore`             | `~/.config/git/ignore`                                        | symlink  |
 | `config/proto/.prototools`      | `~/.proto/.prototools`                                        | symlink  |
@@ -189,7 +189,7 @@ Running `-d` symlinks (or copies) config files from the repository into `$HOME`.
 | `config/vscode/settings.json`   | `~/Library/Application Support/Code/User/settings.json`       | symlink² |
 | `config/vscode/mcp.json`        | `~/Library/Application Support/Code/User/mcp.json`            | symlink² |
 
-> ¹ `.zshrc` is copied rather than symlinked because the init script applies macOS-specific patches: `gsed` alias and Homebrew paths for Apple Silicon (`/opt/homebrew`).
+> ¹ An existing `~/.zshrc`, such as the copy an earlier install made, is backed up before the link replaces it. Settings that differ per machine go in `~/.zshrc.local`, which `.zshrc` sources last.
 >
 > ² Only when VS Code is installed: `settings.json` and `mcp.json` need the `code` CLI on `PATH`.
 >
@@ -214,7 +214,7 @@ Running `-c` installs zsh completions for the following tools (placed in `$(brew
 
 ## Zsh Configuration
 
-The `.zshrc` at `config/zsh/.zshrc` is **copied** (not symlinked) to `~/.zshrc` so that macOS-specific patches can be applied without affecting the tracked file.
+`~/.zshrc` is a symlink to `config/zsh/.zshrc`: a change to the tracked file reaches every installed machine. It finds Homebrew in `/opt/homebrew` or `/usr/local` at start-up and aliases `sed` to `gsed` where `gsed` is installed; per-machine settings go in `~/.zshrc.local`.
 
 ### History
 
@@ -334,7 +334,7 @@ Custom functions live in `config/shell/functions.sh` and are sourced automatical
 | `init`       | `defaultBranch`      | `main`                   | New repositories default to `main`                   |
 | `credential` | `helper`             | `manager`                | HTTPS auth through Git Credential Manager³           |
 | `url`        | `insteadOf`          | `git@github.com:`        | GitHub SSH remotes are rewritten to HTTPS (GCM)      |
-| `diff`       | `tool`               | `meld`                   | Use Meld as the visual diff tool                     |
+| `diff`       | `tool`               | `vscode`                 | Use VS Code as the visual diff tool (`git difftool`) |
 
 > ³ Git Credential Manager is installed by the [`base`](#base) profile. Details in [Git](../config/git.md).
 
@@ -351,7 +351,7 @@ Create `~/.gitconfig.local` with any section you want to override locally — it
 
 ### SSH commit signing
 
-The dotfiles install adds the signing key to `~/.ssh/allowed_signers`: the key in `user.signingkey`, else the first of `~/.ssh/id_ed25519.pub`, `id_ecdsa.pub` and `id_rsa.pub`. It updates that key's line only, keeping any other signer in the file. This allows Git to verify signed commits locally with `git log --show-signature`.
+The dotfiles install adds the signing key to `~/.ssh/allowed_signers`: the key in `user.signingkey`, else the first of `~/.ssh/id_ed25519.pub`, `id_ecdsa.pub` and `id_rsa.pub`. It updates that key's line only, keeping any other signer in the file. This allows Git to verify signed commits locally with `git log --show-signature`. Both are read through `~/.gitconfig.local` too. On a first install that file is still the empty stub, so once `user.email` and `user.signingkey` are set there, run `scripts/allowed-signers.sh` from the dotfiles clone to add them.
 
 ## SSH Client Configuration
 

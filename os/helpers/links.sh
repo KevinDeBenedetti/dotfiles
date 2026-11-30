@@ -4,8 +4,8 @@
 # (os/macos/init.sh, os/debian/init.sh) so the three entry points cannot
 # drift apart again.
 #
-# .zshrc is intentionally NOT handled here: scripts/symlink.sh symlinks it,
-# while the init scripts copy it to apply machine-specific edits.
+# .zshrc is linked like the rest: what differs per machine goes in
+# ~/.zshrc.local, which it sources last.
 
 # Backup a file if it exists and is not already a symlink. The first backup of
 # the day is kept: a re-run would otherwise copy the file this script installed
@@ -91,6 +91,9 @@ link_vscode_configs() {
 # Link every shared config file into $HOME. $1 = path to the repo's config/ dir.
 link_shared_configs() {
   local config_dir="$1"
+
+  # Zsh (a copy left by an earlier install is backed up first)
+  link_with_backup "$config_dir/zsh/.zshrc" "$HOME/.zshrc"
 
   # Oh-My-Zsh theme (only when oh-my-zsh is installed)
   local theme_src="$config_dir/oh-my-zsh/kevin-de-benedetti.zsh-theme"

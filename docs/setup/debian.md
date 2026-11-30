@@ -62,11 +62,17 @@ cd ~/.dotfiles
 
 ## Common Packages
 
-Installed unconditionally before any profile (via `apt`):
+Installed unconditionally before any profile (via `apt`), after an
+`apt-get upgrade` of the installed packages:
 
 `ca-certificates`, `curl`, `gnupg`, `gzip`, `jq`, `unzip`, `wget`, `xz-utils`, `git`, `build-essential`
 
 [Oh My Zsh](https://ohmyz.sh) is also installed at this stage if `~/.oh-my-zsh` does not exist: it is cloned at the commit pinned in `os/helpers/oh-my-zsh.sh`, with no installer script, and updates itself from `master` afterwards.
+
+apt never prompts: `init.sh` exports `DEBIAN_FRONTEND=noninteractive` (passed
+through `sudo` too) for every profile, and its upgrade and installs keep the
+local version of a packaged config file that was changed on the host (dpkg
+`--force-confdef --force-confold`), as cloud-init does with the SSH server's.
 
 ## Profiles
 
@@ -304,7 +310,7 @@ Running `-d` symlinks (or copies) config files from the repository into `$HOME`.
 
 | Source                          | Target                                    | Method   |
 | ------------------------------- | ----------------------------------------- | -------- |
-| `config/zsh/.zshrc`             | `~/.zshrc`                                | copy¹    |
+| `config/zsh/.zshrc`             | `~/.zshrc`                                | symlink¹ |
 | `config/git/.gitconfig`         | `~/.gitconfig`                            | symlink  |
 | `config/git/ignore`             | `~/.config/git/ignore`                    | symlink  |
 | `config/proto/.prototools`      | `~/.proto/.prototools`                    | symlink  |
@@ -328,7 +334,7 @@ Running `-d` symlinks (or copies) config files from the repository into `$HOME`.
 | `config/vscode/settings.json`   | `~/.config/Code/User/settings.json`       | symlink² |
 | `config/vscode/mcp.json`        | `~/.config/Code/User/mcp.json`            | symlink² |
 
-> ¹ `.zshrc` is copied rather than symlinked so machine-specific patches can be applied without affecting the tracked file.
+> ¹ An existing `~/.zshrc`, such as the copy an earlier install made, is backed up before the link replaces it. Settings that differ per machine go in `~/.zshrc.local`, which `.zshrc` sources last.
 >
 > ² Only when VS Code is installed: `settings.json` and `mcp.json` need the `code` CLI on `PATH`.
 >
@@ -346,7 +352,7 @@ The `-d` step also creates the following stub files if they do not already exist
 
 ### SSH allowed signers
 
-The script adds the signing key (`user.signingkey`, else the first `~/.ssh/id_*.pub`, ed25519 first) to `~/.ssh/allowed_signers` for local SSH commit signature verification, keeping any other signer in the file.
+The script adds the signing key (`user.signingkey`, else the first `~/.ssh/id_*.pub`, ed25519 first) to `~/.ssh/allowed_signers` for local SSH commit signature verification, keeping any other signer in the file. Both are read through `~/.gitconfig.local` too. On a first install that file is still the empty stub, so once `user.email` and `user.signingkey` are set there, run `scripts/allowed-signers.sh` from the dotfiles clone to add them.
 
 ## Completions
 
@@ -357,13 +363,13 @@ Running `-c` installs zsh completions for:
 | `gh`                                                              | `gh completion -s zsh`                                                                                                                                                        |
 | `proto`                                                           | `proto completions --shell zsh`                                                                                                                                               |
 | `uv`                                                              | `uv generate-shell-completion zsh`                                                                                                                                            |
-| [`zsh-completions`](https://github.com/zsh-users/zsh-completions) | Cloned at a pinned commit into Oh My Zsh custom plugins, added to `fpath` (a `~/.zshrc` linked by `scripts/symlink.sh` is left alone: enable the line in `config/zsh/.zshrc`) |
+| [`zsh-completions`](https://github.com/zsh-users/zsh-completions) | Cloned at a pinned commit into Oh My Zsh custom plugins; `config/zsh/.zshrc` adds it to `fpath` once it is there                                                              |
 
 Completions are written to `/usr/local/share/zsh/site-functions` (with `sudo` when not root).
 
 ## Zsh Configuration
 
-The `.zshrc` at `config/zsh/.zshrc` is **copied** to `~/.zshrc` so machine-specific patches can be applied without affecting the tracked file.
+`~/.zshrc` is a symlink to `config/zsh/.zshrc`: a change to the tracked file reaches every installed machine. Per-machine settings go in `~/.zshrc.local`.
 
 ### History
 

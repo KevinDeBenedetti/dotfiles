@@ -1,0 +1,40 @@
+{
+  "$comment": "Single source of the agent guardrails' secret paths. scripts/gen-guardrails.sh --write renders them into config/claude/settings.json, config/claude/managed-settings.json, config/opencode/opencode.json and config/copilot/hooks/agent-guard.sh; --check (tests/guardrails.bats) fails when a target differs. Paths: `**/<name>` is a file name in any directory, `~/<path>` a path under HOME, a trailing `/**` everything under a directory.",
+  "secrets": {
+    "$comment": "deny: never read nor written by an agent. allow: the exceptions an agent may read, where the tool supports one; allowWrite: the ones it may also write. claudeEnvVariants: what `**/.env.*` becomes in Claude's permissions.deny, where a deny cannot be excepted (deny beats allow) and .env.example must stay readable.",
+    "deny": [
+      "**/.env",
+      "**/.env.*",
+      "**/*.env",
+      "**/*.pem",
+      "**/*.key",
+      "~/.ssh/**",
+      "~/.aws/**",
+      "~/.gnupg/**",
+      "~/.kube/config",
+      "~/.netrc",
+      "~/.npmrc",
+      "~/.claude/.credentials.json",
+      "~/.config/dotfiles/env.local.sh",
+      "~/.config/opencode/llm-api-key"
+    ],
+    "allow": [
+      "**/.env.example",
+      "~/.ssh/*.pub",
+      "~/.ssh/config",
+      "~/.ssh/config.d/**",
+      "~/.ssh/known_hosts"
+    ],
+    "allowWrite": [
+      "**/.env.example"
+    ],
+    "claudeEnvVariants": [
+      "**/.env.local",
+      "**/.env.*.local",
+      "**/.env.development",
+      "**/.env.production",
+      "**/.env.staging",
+      "**/.env.test"
+    ]
+  }
+}

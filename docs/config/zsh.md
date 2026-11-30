@@ -8,10 +8,9 @@ Zsh shell configuration installed as `~/.zshrc`.
 
 ## Location
 
-| File                | Installed to | Method                                                 |
-| ------------------- | ------------ | ------------------------------------------------------ |
-| `config/zsh/.zshrc` | `~/.zshrc`   | copy (init scripts, to apply machine-specific patches) |
-| `config/zsh/.zshrc` | `~/.zshrc`   | symlink (`scripts/symlink.sh`)                         |
+| File                | Installed to | Method                                                         |
+| ------------------- | ------------ | -------------------------------------------------------------- |
+| `config/zsh/.zshrc` | `~/.zshrc`   | symlink (`init.sh -d` and `scripts/symlink.sh`, with a backup) |
 
 ## Environment
 

@@ -95,3 +95,19 @@ lite_body() { sed -n '/^install_lite_setup()/,/^}/p' "$1"; }
   run bash -c "grep -hvE '^[[:space:]]*#' '$MACOS_BASE' '$DEBIAN_BASE' | grep -E 'git-credential-manager configure|git config --global'"
   assert_failure
 }
+
+@test "the macOS lite profile installs Terraform from the HashiCorp tap, not the disabled homebrew-core formula" {
+  # homebrew-core disabled its terraform formula (BUSL licence): `brew install
+  # terraform` fails, and setup-base.sh runs under `set -e`.
+  run lite_body "$MACOS_BASE"
+  assert_output --partial 'hashicorp/tap/terraform'
+  run bash -c "sed -n '/^install_lite_setup()/,/^}/p' '$MACOS_BASE' | grep -E '^[[:space:]]+terraform([[:space:]]|\\\\|$)'"
+  assert_failure
+}
+
+@test "the macOS lite profile installs gh, which the issue skills need (issue 160)" {
+  run bash -c "sed -n '/^install_lite_setup()/,/^}/p' '$MACOS_BASE' | grep -E '^[[:space:]]+gh([[:space:]]|\\\\|$)'"
+  assert_success
+  run bash -c "sed -n '/^install_additional_setup()/,/^}/p' '$MACOS_BASE' | grep -E '^[[:space:]]+gh([[:space:]]|\\\\|$)'"
+  assert_failure
+}

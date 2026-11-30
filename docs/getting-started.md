@@ -108,4 +108,37 @@ Run full integration tests in Docker (Debian):
 make docker-test-full
 ```
 
+The macOS path has no Docker image: the `macOS` workflow
+(`.github/workflows/macos.yml`) runs it on a GitHub macOS runner, on every
+change to `os/macos/` or `os/helpers/` and every Monday. It first checks that
+every formula and cask the scripts install still exists and is neither
+disabled nor deprecated (`scripts/brew-audit.sh`, also runnable on a Mac),
+then runs `os/macos/init.sh -l -p base,javascript,python -d`.
+
 See [Setup — macOS](./setup/macos.md) and [Setup — Debian](./setup/debian.md) for platform-specific details.
+
+## Dependency updates
+
+Renovate (`renovate.json`) bumps the pinned versions on Monday mornings: the
+proto toolchain, the prek hooks, the releases installed from a checksum-pinned
+download (helm, proto, k9s, Git Credential Manager) and the commits the
+Homebrew installer, oh-my-zsh and zsh-completions are cloned at.
+
+### Renovate sums
+
+A version or commit bump alone makes the install refuse the new download: the
+SHA-256 pinned next to it no longer matches. On each Renovate pull request, the
+`Renovate sums` workflow (`.github/workflows/renovate-sums.yml`) runs
+`scripts/update-sums.sh`, which reads the sums from the release assets'
+digests (and from the Homebrew installer script itself), and pushes them as a
+`chore(deps)` commit. Run the script locally to check the pins:
+
+```sh
+scripts/update-sums.sh   # prints each sum it changed; nothing when all match
+```
+
+The push uses a GitHub App, so that CI runs again on the new commit:
+`kevindebenedetti-sums`, with the **Contents: read and write** repository
+permission, installed on this repository. Its client ID is the
+`SUMS_APP_CLIENT_ID` repository variable and its private key the
+`SUMS_APP_PRIVATE_KEY` secret. The CI/CD `bot-check` job allows its bot.

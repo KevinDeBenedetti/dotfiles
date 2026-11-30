@@ -30,14 +30,18 @@ install_lite_setup() {
     direnv \
     fzf \
     gettext \
+    gh \
     helm \
     kubectl \
     sshs \
-    terraform \
     tree \
     watch \
     yq \
     rsync
+
+  # Terraform comes from HashiCorp's own tap: homebrew-core disabled its
+  # formula when the licence changed to BUSL. The qualified name taps it.
+  brew install --formula hashicorp/tap/terraform
 
   # Git Credential Manager: config/git/.gitconfig sets `credential.helper =
   # manager`. Its installer runs `git-credential-manager configure`, which
@@ -51,7 +55,6 @@ install_additional_setup() {
   # Install homebrew cli packages
   printf '%b' "\n\n${red}[base] =>${no_color} Install homebrew packages (cli)\n\n"
   brew install --formula \
-    gh \
     k9s \
     lazydocker \
     lazygit \

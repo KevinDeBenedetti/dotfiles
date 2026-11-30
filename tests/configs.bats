@@ -599,9 +599,10 @@ setup() {
   assert_failure
   # The PR guard admits exactly the bots that open pull requests here:
   # github-actions[bot] (release PRs), release-please-global[bot] (the
-  # github-workflows bumps) and renovate[bot] (dependency updates, issue 60).
+  # github-workflows bumps), renovate[bot] (dependency updates, issue 60) and
+  # kevindebenedetti-sums[bot] (the sums on Renovate's pull requests, issue 161).
   # Pinned so that widening the allowlist is a deliberate, reviewed change.
-  run grep -q "allowed-bots: '\[\"github-actions\[bot\]\", \"release-please-global\[bot\]\", \"renovate\[bot\]\"\]'" "$wf"
+  run grep -q "allowed-bots: '\[\"github-actions\[bot\]\", \"release-please-global\[bot\]\", \"renovate\[bot\]\", \"kevindebenedetti-sums\[bot\]\"\]'" "$wf"
   assert_success
   run grep -c "user.login == 'github-actions\[bot\]'" "$wf"
   assert_output "3"
@@ -718,8 +719,8 @@ setup() {
   assert_output "prek hooks"
   run jq -r '[.packageRules[] | select(.matchFileNames == ["config/proto/.prototools"]) | .groupName] | first // empty' "$cfg"
   assert_output "proto toolchain"
-  # The SHA-256 pinned release tools stay one pull request each: their sums are
-  # copied by hand, one release at a time.
+  # The SHA-256 pinned release tools stay one pull request each, so the
+  # renovate-sums workflow reads each one's sums from its own release.
   # An explicit null: without it they join the preset's weekly group.
   run jq -c '[.packageRules[] | select((.matchPackageNames // []) | index("helm/helm")) | has("groupName"), .groupName]' "$cfg"
   assert_output '[true,null]'
@@ -762,114 +763,6 @@ setup() {
 }
 
 # --- The board Worker is deployed by CI (issues 131, 137) ---
-
-@test "the board Worker is deployed once the CI/CD of a push to main passed, after its tests" {
-  local wf="$REPO_ROOT/.github/workflows/project-board.yml"
-  assert_file_exists "$wf"
-  # After the whole CI/CD of main, never on a push or a pull request directly.
-  run sed -n '/^on:$/,/^[a-z]/p' "$wf"
-  assert_line "  workflow_run:"
-  assert_line "    workflows: [CI/CD]"
-  assert_line "    types: [completed]"
-  assert_line "    branches: [main]"
-  refute_line "  push:"
-  refute_output --partial "pull_request"
-  # Only a green run, of a push, in this repository: a fork's pull request from
-  # a branch named main also completes a CI/CD run "on main".
-  run grep -c "github.event.workflow_run.conclusion == 'success'\|github.event.workflow_run.event == 'push'\|github.event.workflow_run.head_repository.full_name == github.repository" "$wf"
-  assert_output 3
-  # The commit CI tested is the one checked out and deployed, with its history
-  # (changed.sh compares it to the deployed commit).
-  run grep -c 'ref: ${{ github.event.workflow_run.head_sha || github.sha }}\|fetch-depth: 0' "$wf"
-  assert_output 2
-  run grep -c 'VERSION:$HEAD_SHA"' "$wf"
-  assert_output 1
-  # The change check, the tests, then the deploy, in the same job.
-  local changed tests deploy
-  changed=$(grep -n 'bash .github/project-board/changed.sh' "$wf" | head -n1 | cut -d: -f1)
-  tests=$(grep -n 'bats tests/project-board.bats' "$wf" | head -n1 | cut -d: -f1)
-  deploy=$(grep -n 'wrangler@[0-9.]* deploy --config .github/project-board/wrangler.toml --var "VERSION:' "$wf" | head -n1 | cut -d: -f1)
-  [ -n "$changed" ] && [ -n "$tests" ] && [ -n "$deploy" ] || fail "the workflow lacks the change check, the tests or the deploy command"
-  [ "$changed" -lt "$tests" ] && [ "$tests" -lt "$deploy" ] || fail "the change check, the tests and the deploy are out of order"
-}
-
-# board_history: a repository in $BATS_TEST_TMPDIR/board whose commits are
-# $base (the Worker), $docs (another file), $worker (the Worker again), $wf
-# (the deploy workflow) and, on a branch off $base, $side.
-board_history() {
-  # git exports GIT_DIR to its hooks: the fixture would act on this repository.
-  # shellcheck disable=SC2046 # one variable name per word
-  unset $(git rev-parse --local-env-vars)
-  cd "$BATS_TEST_TMPDIR" && git init -q -b main board && cd board || return 1
-  git config user.name test && git config user.email test@example.com
-  git config commit.gpgsign false && git config core.hooksPath /dev/null
-  mkdir -p .github/project-board .github/workflows
-  record() { echo "$2" >>"$1" && git add "$1" && git commit -qm "$2" && git rev-parse HEAD; }
-  base=$(record .github/project-board/worker.mjs base)
-  git checkout -q -b side
-  side=$(record .github/project-board/worker.mjs side)
-  git checkout -q main
-  docs=$(record README.md docs)
-  worker=$(record .github/project-board/worker.mjs worker)
-  wf=$(record .github/workflows/project-board.yml workflow)
-}
-
-@test "the board Worker is deployed when its code changed since the deployed commit" {
-  board_history
-  # A commit that failed CI in between is covered: the range starts at the
-  # deployed commit, not at the pushed one's parent.
-  run bash "$REPO_ROOT/.github/project-board/changed.sh" "$base" "$wf"
-  assert_success
-  assert_output --partial "deploy: "
-  run bash "$REPO_ROOT/.github/project-board/changed.sh" "$docs" "$worker"
-  assert_output --partial "deploy: "
-  # The deploy workflow is part of the Worker's deploy.
-  run bash "$REPO_ROOT/.github/project-board/changed.sh" "$worker" "$wf"
-  assert_output --partial "deploy: "
-}
-
-@test "the board Worker is not deployed when nothing of it changed since the deployed commit" {
-  board_history
-  run bash "$REPO_ROOT/.github/project-board/changed.sh" "$base" "$docs"
-  assert_success
-  assert_output --partial "skip: "
-  run bash "$REPO_ROOT/.github/project-board/changed.sh" "$wf" "$wf"
-  assert_output --partial "skip: "
-}
-
-@test "a CI run that ends late does not put an older board Worker back" {
-  board_history
-  run bash "$REPO_ROOT/.github/project-board/changed.sh" "$wf" "$base"
-  assert_success
-  assert_output --partial "skip: "
-}
-
-@test "the board Worker is deployed when the deployed commit cannot be compared" {
-  board_history
-  local deployed
-  # Never deployed by CI, an answer that is no commit, a commit that is not in
-  # main's history: deploying again is safe, missing a change is not.
-  for deployed in "" unknown 0123456789abcdef0123456789abcdef01234567 "$side" "--help"; do
-    run bash "$REPO_ROOT/.github/project-board/changed.sh" "$deployed" "$wf"
-    assert_success
-    assert_output --partial "deploy: "
-  done
-}
-
-@test "the board deploy job has read-only contents, pinned actions and its secrets from the repository" {
-  local wf="$REPO_ROOT/.github/workflows/project-board.yml"
-  run grep -A1 '^permissions:$' "$wf"
-  assert_line "  contents: read"
-  run grep -c 'contents: write\|id-token\|secrets: inherit' "$wf"
-  assert_output 0
-  # Every action by full commit SHA.
-  run grep -E '^ +(- )?uses: ' "$wf"
-  assert_success
-  run bash -c "grep -E '^ +(- )?uses: ' '$wf' | grep -vE '@[0-9a-f]{40} # v[0-9.]+$'"
-  assert_failure
-  run grep -c 'secrets.CLOUDFLARE_API_TOKEN\|secrets.CLOUDFLARE_ACCOUNT_ID' "$wf"
-  assert_output 2
-}
 
 @test "the prek hook repositories are pinned by commit SHA, the tag kept as a comment" {
   # A tag can be moved or pushed again; a full SHA cannot (issue 127). The
@@ -1579,11 +1472,10 @@ todo_layout() {
 # --- The issue commands and the board's columns ---
 
 @test "every label the issue commands set puts the issue in a board column" {
-  # The board Worker maps these to its Stage columns (.github/project-board/plan.mjs).
+  # The board Worker (KevinDeBenedetti/tools) maps these to its Stage columns.
   local columns='needs-triage needs-info ready-for-agent ready-for-human wontfix done' label missing=()
   for label in $(grep -ohE -- '--(add-)?label [a-z-]+' "$CONFIG_DIR"/skills/*/SKILL.md | awk '{print $2}' | sort -u); do
     [[ " $columns " == *" $label "* ]] || missing+=("$label")
-    grep -qF "\"$label\"" "$REPO_ROOT/.github/project-board/plan.mjs" || missing+=("$label (plan.mjs)")
   done
   [ "${#missing[@]}" -eq 0 ] || fail "labels with no column: ${missing[*]}"
 }
@@ -1704,4 +1596,127 @@ todo_layout() {
   # No claude.ai session link on commits and PRs from web or Remote Control.
   run jq -r '.attribution.sessionUrl' "$settings"
   assert_output "false"
+}
+
+@test "the macOS workflow audits the brew names and runs the lite install, weekly too" {
+  local wf="$REPO_ROOT/.github/workflows/macos.yml"
+  [ -f "$wf" ]
+  run grep -E "^ +- cron: " "$wf"
+  assert_success
+  run grep -E "runs-on: macos-" "$wf"
+  assert_success
+  run grep -E "run: scripts/brew-audit\.sh$" "$wf"
+  assert_success
+  run grep -E "run: os/macos/init\.sh -l -p base,javascript,python -d$" "$wf"
+  assert_success
+  # Actions pinned by commit, as everywhere else.
+  run grep -E "uses: [^@]+@[0-9a-f]{40} " "$wf"
+  assert_success
+  run grep -E "uses: [^@]+@(v?[0-9.]+|main)$" "$wf"
+  assert_failure
+}
+
+@test "diff.tool is VS Code, with its difftool command defined (issue 159)" {
+  # Meld was never installed: `git difftool` failed on a machine set up here.
+  run git config --file "$CONFIG_DIR/git/.gitconfig" diff.tool
+  assert_output "vscode"
+  run git config --file "$CONFIG_DIR/git/.gitconfig" difftool.vscode.cmd
+  assert_output 'code --wait --diff "$LOCAL" "$REMOTE"'
+  run grep -rniF meld "$REPO_ROOT/docs" "$CONFIG_DIR/git"
+  assert_failure
+}
+
+@test "renovate follows every pinned commit and the workflow rewrites the sums (issue 161)" {
+  local cfg="$REPO_ROOT/renovate.json" f
+  # Every `local commit=` pin carries a git-refs annotation the regex manager
+  # matches (JS named groups, read with Python's syntax).
+  for f in os/helpers/homebrew.sh os/helpers/oh-my-zsh.sh; do
+    run python3 -c '
+import json, re, sys
+cfg = json.load(open(sys.argv[1]))
+text = open(sys.argv[2]).read()
+pins = len(re.findall(r"local commit=", text))
+found = 0
+for m in cfg["customManagers"]:
+    if not any(re.search(p.strip("/"), sys.argv[3]) for p in m["managerFilePatterns"]):
+        continue
+    for s in m["matchStrings"]:
+        found += len(re.findall(s.replace("(?<", "(?P<"), text))
+print(pins, found)
+' "$cfg" "$REPO_ROOT/$f" "$f"
+    assert_success
+    read -r pins found <<<"$output"
+    [ "$pins" -gt 0 ] && [ "$pins" = "$found" ] || fail "$f: $found of $pins commit pins followed by Renovate"
+  done
+  # The sums are no longer a manual step of the pull request.
+  run jq -e '[.packageRules[] | has("prBodyNotes")] | any' "$cfg"
+  assert_failure
+  # The workflow runs the script on Renovate's own pull requests only, and
+  # pushes with an app token (a GITHUB_TOKEN push does not re-run CI).
+  local wf="$REPO_ROOT/.github/workflows/renovate-sums.yml"
+  run grep -F "github.event.pull_request.user.login == 'renovate[bot]'" "$wf"
+  assert_success
+  run grep -E "run: scripts/update-sums\.sh$" "$wf"
+  assert_success
+  run grep -E "uses: actions/create-github-app-token@[0-9a-f]{40} " "$wf"
+  assert_success
+}
+
+@test ".zshrc aliases sed to gsed only where gsed is installed (issue 162)" {
+  run grep -nE '^\(\( \$\+commands\[gsed\] \)\) && alias sed=gsed$' "$CONFIG_DIR/zsh/.zshrc"
+  assert_success
+}
+
+@test "CI skips the release commit only when release-please's bot authored it (issue 164)" {
+  local wf="$REPO_ROOT/.github/workflows/ci-cd.yml" msg author
+  # Each guard pairs the message with the bot's author email, in one clause:
+  # a hand-made commit with the same message runs the full CI.
+  msg=$(grep -c "startsWith(github.event.head_commit.message, 'chore(main): release')" "$wf")
+  author=$(grep -c "startsWith(github.event.head_commit.message, 'chore(main): release') && github.event.head_commit.author.email == '41898282+github-actions\[bot\]@users.noreply.github.com')" "$wf")
+  [ "$msg" -eq 3 ] && [ "$author" -eq 3 ] || fail "$author of $msg release guards check the author"
+}
+
+# --- Small shell and config fixes (issue 166) ---
+
+@test ".zshrc asks brew for its prefix at most once per shell" {
+  # Each `brew --prefix` starts a Ruby process; brew shellenv exports it.
+  run grep -c 'brew --prefix' "$CONFIG_DIR/zsh/.zshrc"
+  assert_output 1
+  run grep -c 'HOMEBREW_PREFIX' "$CONFIG_DIR/zsh/.zshrc"
+  [ "$output" -ge 4 ]
+}
+
+@test ".zshrc exports no GPG_TTY: commits are signed with SSH" {
+  run grep -n 'GPG_TTY' "$CONFIG_DIR/zsh/.zshrc"
+  assert_failure
+}
+
+@test "ssh's ControlPath is a hash, short enough for macOS's socket path limit" {
+  run grep -E '^[[:space:]]*ControlPath ~/\.ssh/cm-%C$' "$CONFIG_DIR/ssh/config"
+  assert_success
+}
+
+@test "check_cert prints the certificates, not the page" {
+  run bash -c "source '$CONFIG_DIR/shell/functions.sh'; curl() { printf '%s\n' \"\$@\"; }; check_cert https://example.com"
+  assert_line -- '-o'
+  assert_line '/dev/null'
+  assert_line '%{certs}'
+}
+
+@test "install_clt removes its softwareupdate marker and fails without a Command Line Tools label" {
+  local body
+  body=$(sed -n '/^install_clt() {/,/^}/p' "$REPO_ROOT/os/macos/init.sh")
+  run bash -c "red= no_color=; MARKER_DIR='$BATS_TEST_TMPDIR'; $body
+    touch() { :; }
+    softwareupdate() { [ \"\$1\" = -l ] && echo 'No new software available.'; [ \"\$1\" = -i ] && echo INSTALLED; return 0; }
+    install_clt"
+  assert_failure
+  refute_output --partial INSTALLED
+  run grep -nE "trap 'rm -f /tmp/\.com\.apple\.dt\.CommandLineTools\.installondemand\.in-progress; trap - RETURN' RETURN" "$REPO_ROOT/os/macos/init.sh"
+  assert_success
+}
+
+@test "config/agents/guardrails.json exists and is valid JSON: the source of the guardrails' secret paths, rendered, not linked" {
+  run jq -e '.secrets.deny | length > 0' "$CONFIG_DIR/agents/guardrails.json"
+  assert_success
 }

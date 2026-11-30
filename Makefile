@@ -59,9 +59,13 @@ test-security: ## Run security profile tests
 
 # The files come from git (tracked, plus new ones not ignored), so copies under
 # gitignored directories such as agent worktrees are never linted.
+LINT_FILES := git ls-files --cached --others --exclude-standard -- '*.sh' 'scripts/*/*' ':!:*.md' ':!:tests/test_helper'
+
+# Warnings everywhere, plus two style checks the scripts are clean of: SC2004
+# (`$((i + 1))`, not `$(($i + 1))`) and SC2015 (`a && b || c` runs c when b fails).
 lint: ## Run ShellCheck on all shell scripts
-	git ls-files --cached --others --exclude-standard -- '*.sh' 'scripts/*/*' ':!:*.md' ':!:tests/test_helper' \
-		| xargs shellcheck --severity=warning --shell=bash --format=gcc
+	$(LINT_FILES) | xargs shellcheck --severity=warning --shell=bash --format=gcc
+	$(LINT_FILES) | xargs shellcheck --severity=style --include=SC2004,SC2015 --shell=bash --format=gcc
 
 # Every tracked YAML file, as the prek hook does: git leaves out the vendored
 # test helpers (submodules) and untracked files.

@@ -6,6 +6,14 @@ set -euo pipefail
 red='\e[0;31m'
 no_color='\033[0m'
 
+# apt never prompts: a host installed with `bash <(curl …)` would wait on a
+# debconf question or on a changed packaged config file (cloud-init edits the
+# SSH server's). Exported for the setup-*.sh scripts; $SUDO carries it too,
+# since sudo resets the environment.
+export DEBIAN_FRONTEND=noninteractive
+# Keep the local version of a changed packaged config file, without asking.
+APT_KEEP_CONF=(-o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
+
 # Console step increment
 i=1
 
@@ -56,7 +64,7 @@ if [ ! -f "$SCRIPT_PATH/setup-base.sh" ]; then
   if ! command -v git >/dev/null 2>&1; then
     printf '%b' "\n${red}[bootstrap]${no_color} git not found — installing it before cloning...\n\n"
     _BOOTSTRAP_SUDO=""
-    [ "$(id -u)" -ne 0 ] && _BOOTSTRAP_SUDO="sudo"
+    [ "$(id -u)" -ne 0 ] && _BOOTSTRAP_SUDO="sudo DEBIAN_FRONTEND=noninteractive"
     $_BOOTSTRAP_SUDO apt-get update -qq
     $_BOOTSTRAP_SUDO apt-get install -y --no-install-recommends git
   fi
@@ -166,7 +174,8 @@ fi
 # Use sudo if not root
 SUDO=""
 if [ "$(id -u)" -ne 0 ]; then
-  SUDO="sudo"
+  # sudo drops DEBIAN_FRONTEND (env_reset): pass it on the command line.
+  SUDO="sudo DEBIAN_FRONTEND=noninteractive"
 fi
 
 # Settings
@@ -187,16 +196,16 @@ export COPY_ROOT_SSH_KEY=${COPY_ROOT_SSH_KEY:-true}
 # Update apt
 printf '%b' "\n${red}${i}.${no_color} Update apt\n\n"
 $SUDO apt-get update -qq || printf '%b' "\n${red}[warning]${no_color} apt update failed (non-fatal), continuing...\n\n"
-i=$(($i + 1))
+i=$((i + 1))
 
 # Apply security upgrades
 printf '%b' "\n${red}${i}.${no_color} Apply security upgrades\n\n"
-$SUDO apt-get upgrade -y --no-install-recommends || printf '%b' "\n${red}[warning]${no_color} apt upgrade failed (non-fatal), continuing...\n\n"
-i=$(($i + 1))
+$SUDO apt-get upgrade -y --no-install-recommends "${APT_KEEP_CONF[@]}" || printf '%b' "\n${red}[warning]${no_color} apt upgrade failed (non-fatal), continuing...\n\n"
+i=$((i + 1))
 
 # Install common
 printf '%b' "\n${red}${i}.${no_color} Install commons\n\n"
-$SUDO apt-get install -y --no-install-recommends \
+$SUDO apt-get install -y --no-install-recommends "${APT_KEEP_CONF[@]}" \
   ca-certificates \
   curl \
   gnupg \
@@ -207,14 +216,14 @@ $SUDO apt-get install -y --no-install-recommends \
   xz-utils \
   git \
   build-essential
-i=$(($i + 1))
+i=$((i + 1))
 
 # Install oh-my-zsh
 if [ ! -d "$HOME/.oh-my-zsh" ]; then
   printf '%b' "\n${red}${i}.${no_color} Install oh-my-zsh\n\n"
-  i=$(($i + 1))
+  i=$((i + 1))
 
-  $SUDO apt-get install -y --no-install-recommends zsh
+  $SUDO apt-get install -y --no-install-recommends "${APT_KEEP_CONF[@]}" zsh
   # Cloned at a pinned commit, no installer script (os/helpers/oh-my-zsh.sh).
   # shellcheck source=../helpers/oh-my-zsh.sh
   source "$HELPERS_DIR/oh-my-zsh.sh"
@@ -225,7 +234,7 @@ fi
 # Install base profile
 if [[ "$INSTALL_BASE" = "true" ]]; then
   printf '%b' "\n${red}${i}.${no_color} Install base profile\n\n"
-  i=$(($i + 1))
+  i=$((i + 1))
 
   bash "$SCRIPT_PATH/setup-base.sh"
 
@@ -237,7 +246,7 @@ fi
 # Create non-root user if requested (must run BEFORE security disables root login)
 if [[ -n "${CREATE_USER:-}" ]]; then
   printf '%b' "\n${red}${i}.${no_color} Create user '${CREATE_USER}'\n\n"
-  i=$(($i + 1))
+  i=$((i + 1))
 
   bash "$SCRIPT_PATH/setup-user.sh"
 fi
@@ -246,7 +255,7 @@ fi
 # Install kubernetes profile
 if [[ "$INSTALL_KUBERNETES" = "true" ]]; then
   printf '%b' "\n${red}${i}.${no_color} Install kubernetes profile\n\n"
-  i=$(($i + 1))
+  i=$((i + 1))
 
   bash "$SCRIPT_PATH/setup-kubernetes.sh"
 fi
@@ -255,7 +264,7 @@ fi
 # Install security profile
 if [[ "$INSTALL_SECURITY" = "true" ]]; then
   printf '%b' "\n${red}${i}.${no_color} Install security profile\n\n"
-  i=$(($i + 1))
+  i=$((i + 1))
 
   bash "$SCRIPT_PATH/setup-security.sh"
 fi
@@ -272,11 +281,9 @@ source "$HELPERS_DIR/dotfiles.sh"
 # Link dotfiles
 if [[ "$COPY_DOTFILES" = "true" ]]; then
   printf '%b' "\n${red}${i}.${no_color} Link dotfiles\n\n"
-  i=$(($i + 1))
+  i=$((i + 1))
 
   mkdir -p "$HOME/.config"
-  backup_if_exists "$HOME/.zshrc"
-  cp "$CONFIG_DIR/zsh/.zshrc" "$HOME/.zshrc"
   link_shared_configs "$CONFIG_DIR"
 
   # SSH allowed_signers and per-machine override stubs — shared with
@@ -296,7 +303,7 @@ fi
 # Install cli completions
 if [[ "$INSTALL_COMPLETIONS" = "true" ]]; then
   printf '%b' "\n${red}${i}.${no_color} Install cli completions\n\n"
-  i=$(($i + 1))
+  i=$((i + 1))
 
   bash "$HELPERS_DIR/completions.sh"
   # Shared with the other init script (os/helpers/oh-my-zsh.sh).

@@ -55,7 +55,9 @@ Commits and tags are signed with an SSH key.
 | `gpg.ssh.allowedSignersFile` | `~/.ssh/allowed_signers` |
 
 The signing key itself (`user.signingkey`) is not in the tracked file: set it in
-`~/.gitconfig.local`.
+`~/.gitconfig.local`, then run `scripts/allowed-signers.sh` so that
+`~/.ssh/allowed_signers` pairs it with your email and `git log --show-signature`
+trusts it.
 
 ### Credentials & connection
 
@@ -74,12 +76,15 @@ system-level config.
 
 ### Defaults
 
-| Setting                     | Value  |
-| --------------------------- | ------ |
-| `init.defaultBranch`        | `main` |
-| `status.showUntrackedFiles` | `all`  |
-| `diff.wordRegex`            | `.`    |
-| `diff.tool`                 | `meld` |
+| Setting                     | Value                                   |
+| --------------------------- | --------------------------------------- |
+| `init.defaultBranch`        | `main`                                  |
+| `status.showUntrackedFiles` | `all`                                   |
+| `diff.wordRegex`            | `.`                                     |
+| `diff.tool`                 | `vscode`                                |
+| `difftool.vscode.cmd`       | `code --wait --diff "$LOCAL" "$REMOTE"` |
+
+`git difftool` opens VS Code, which needs its `code` command on the `PATH`.
 
 ## Machine-specific overrides
 
