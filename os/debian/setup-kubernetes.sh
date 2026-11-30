@@ -59,7 +59,12 @@ install_kubectl() {
   # this pin to each new minor (renovate.json maps v1.37.2 to v1.37).
   # renovate: datasource=github-releases depName=kubernetes/kubernetes
   local version="v1.37"
-  local entry="deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/${version}/deb/ /"
+  # pkgs.k8s.io only redirects here, and served an expired certificate
+  # (2026-11-30): apt and the key go to the package CDN itself. The key is
+  # still checked against its pinned fingerprint, and apt every package
+  # against the key.
+  local repo="https://prod-cdn.packages.k8s.io/repositories/isv:/kubernetes:/core:/stable:/${version}/deb"
+  local entry="deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] ${repo}/ /"
   if command -v kubectl &>/dev/null; then
     if [[ ! -f "$list" ]]; then
       printf '%b' "${red}[kubernetes]${no_color} kubectl installed outside pkgs.k8s.io — skipping.\n"
@@ -81,7 +86,7 @@ install_kubectl() {
   # for every minor's repository, v1.32, v1.36 and v1.37 served the same one
   # (2026-11-12, 2026-11-18). Its expiry (2026-12-29 then) is extended on the
   # same key, so the fingerprint outlives it.
-  install_apt_key "https://pkgs.k8s.io/core:/stable:/${version}/deb/Release.key" \
+  install_apt_key "$repo/Release.key" \
     "DE15B14486CD377B9E876E1A234654DA9A296436" /etc/apt/keyrings/kubernetes-apt-keyring.gpg || return 1
   echo "$entry" | $SUDO tee "$list" > /dev/null
   $SUDO chmod 644 "$list"
