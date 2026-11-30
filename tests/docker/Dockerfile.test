@@ -300,7 +300,7 @@ RUN pin=$(sed -n 's/^  local version="\(v1\.[0-9]*\)"$/\1/p' /home/tester/.dotfi
 # repository, the script's previous pin. Every minor's repository is signed by
 # the same key, so the keyring the fresh install wrote serves this one too.
 RUN sudo apt-get purge -y -qq kubectl > /dev/null \
-    && echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.32/deb/ /' \
+    && echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://prod-cdn.packages.k8s.io/repositories/isv:/kubernetes:/core:/stable:/v1.32/deb/ /' \
       | sudo tee /etc/apt/sources.list.d/kubernetes.list > /dev/null \
     && sudo apt-get update -qq \
     && sudo apt-get install -y -qq kubectl > /dev/null \

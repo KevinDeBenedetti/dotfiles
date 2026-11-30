@@ -112,9 +112,18 @@ run_setup() {
   # The check itself is install_apt_key (os/helpers/fetch.sh, tested in fetch.bats).
   run grep -E 'gpg --dearmor' "$K8S_SCRIPT"
   assert_failure
-  run bash -c "grep -A1 'install_apt_key \"https://pkgs.k8s.io' '$K8S_SCRIPT'"
+  run bash -c "grep -A1 'install_apt_key \"\$repo/Release.key' '$K8S_SCRIPT'"
   assert_success
   assert_output --regexp '"[0-9A-F]{40}" /etc/apt/keyrings/kubernetes-apt-keyring\.gpg'
+}
+
+@test "the Kubernetes apt repository and its key come from the package CDN, over a valid certificate" {
+  # pkgs.k8s.io only redirects to prod-cdn.packages.k8s.io, and served an
+  # expired certificate (2026-11-30): the install went straight to the CDN.
+  run grep -E '^  local repo="https://prod-cdn\.packages\.k8s\.io/repositories/isv:/kubernetes:/core:/stable:/\$\{version\}/deb"$' "$K8S_SCRIPT"
+  assert_success
+  run grep -nE 'https://pkgs\.k8s\.io' "$K8S_SCRIPT"
+  assert_failure
 }
 
 # load_install_kubectl — source install_kubectl with apt, sudo and the key
@@ -143,7 +152,10 @@ load_install_kubectl() {
   assert_output "1"
   run grep -E '^[[:space:]]*local version="v1\.(2[0-9]|3[0-2])"$' <<<"$body"
   assert_failure
-  run grep -cE 'pkgs\.k8s\.io/core:/stable:/\$\{version\}/deb/' <<<"$body"
+  # One repository URL, used for both the key and the apt source.
+  run grep -cE '^[[:space:]]*local repo=".*/stable:/\$\{version\}/deb"$' <<<"$body"
+  assert_output "1"
+  run grep -cE '\$\{?repo\}?/' <<<"$body"
   assert_output "2"
   run grep -B1 -E '^[[:space:]]*local version="v1\.[0-9]+"$' <<<"$body"
   assert_output --partial '# renovate: datasource=github-releases depName=kubernetes/kubernetes'
@@ -154,9 +166,9 @@ load_install_kubectl() {
   run install_kubectl "$LIST"
   assert_success
   run cat "$LIST"
-  assert_output --regexp '^deb \[signed-by=/etc/apt/keyrings/kubernetes-apt-keyring\.gpg\] https://pkgs\.k8s\.io/core:/stable:/v1\.[0-9]+/deb/ /$'
+  assert_output --regexp '^deb \[signed-by=/etc/apt/keyrings/kubernetes-apt-keyring\.gpg\] https://prod-cdn\.packages\.k8s\.io/repositories/isv:/kubernetes:/core:/stable:/v1\.[0-9]+/deb/ /$'
   run cat "$LOG"
-  assert_line --index 0 --regexp '^key https://pkgs\.k8s\.io/core:/stable:/v1\.[0-9]+/deb/Release\.key [0-9A-F]{40} '
+  assert_line --index 0 --regexp '^key https://prod-cdn\.packages\.k8s\.io/repositories/isv:/kubernetes:/core:/stable:/v1\.[0-9]+/deb/Release\.key [0-9A-F]{40} '
   assert_line --index 1 'apt-get update -qq'
   assert_line --index 2 'apt-get install -y kubectl'
 }
@@ -170,7 +182,7 @@ load_install_kubectl() {
   run cat "$LOG"
   assert_line --index 0 'apt-get update -qq'
   assert_line --index 1 'apt-get install -y -qq --no-install-recommends gnupg'
-  assert_line --index 2 --regexp '^key https://pkgs\.k8s\.io/'
+  assert_line --index 2 --regexp '^key https://prod-cdn\.packages\.k8s\.io/'
 }
 
 @test "install_kubectl stops before the key when gnupg cannot be installed" {

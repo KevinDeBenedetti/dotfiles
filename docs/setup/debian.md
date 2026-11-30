@@ -293,7 +293,7 @@ Tools for Kubernetes cluster management.
 
 | Tool                                                       | Description                                                                                                                                                                                                                               |
 | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`kubectl`](https://kubernetes.io/docs/reference/kubectl/) | Kubernetes command-line client, from the official `pkgs.k8s.io` repo of one pinned minor (`install_kubectl` in `os/debian/setup-kubernetes.sh`), moved to each new minor by Renovate; a re-run moves a kubectl from an older minor's repo |
+| [`kubectl`](https://kubernetes.io/docs/reference/kubectl/) | Kubernetes command-line client, from the official Kubernetes apt repo (its package CDN, `prod-cdn.packages.k8s.io`, which `pkgs.k8s.io` redirects to) of one pinned minor (`install_kubectl` in `os/debian/setup-kubernetes.sh`), moved to each new minor by Renovate; a re-run moves a kubectl from an older minor's repo |
 
 > On a node managed by the infra repository (same marker as for Docker, `/etc/ssh/sshd_config.d/00-infra-hardening.conf`), the script installs neither `kubectl` nor the `pkgs.k8s.io` repository: k3s ships its own `kubectl`, and that repository's Ansible removes both on every run.
 
