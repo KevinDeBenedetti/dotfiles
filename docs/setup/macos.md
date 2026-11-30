@@ -100,7 +100,7 @@ Core CLI tools installed via Homebrew. Split into lite (always) and additional (
 | [`lazydocker`](https://github.com/jesseduffield/lazydocker) | Terminal UI for Docker                            |
 | [`nmap`](https://nmap.org)                                  | Network exploration and port scanning             |
 | Docker Desktop                                              | Docker engine, CLI and Compose                    |
-| Browsers                                                    | Brave, Firefox, Arc                               |
+| Browsers                                                    | Brave, Firefox                                    |
 | Apps                                                        | Insomnia, Mattermost, OpenVPN Connect             |
 
 ### `javascript`

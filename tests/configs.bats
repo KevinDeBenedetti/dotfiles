@@ -1631,18 +1631,20 @@ todo_layout() {
   # Every `local commit=` pin carries a git-refs annotation the regex manager
   # matches (JS named groups, read with Python's syntax).
   for f in os/helpers/homebrew.sh os/helpers/oh-my-zsh.sh; do
-    run python3 -c '
-import json, re, sys
-cfg = json.load(open(sys.argv[1]))
-text = open(sys.argv[2]).read()
-pins = len(re.findall(r"local commit=", text))
-found = 0
-for m in cfg["customManagers"]:
-    if not any(re.search(p.strip("/"), sys.argv[3]) for p in m["managerFilePatterns"]):
-        continue
-    for s in m["matchStrings"]:
-        found += len(re.findall(s.replace("(?<", "(?P<"), text))
-print(pins, found)
+    # Perl, not Python: the Debian test image has no python3. Perl reads the
+    # named groups (?<name>…) of Renovate's regexes as they are written.
+    run perl -MJSON::PP -0777 -e '
+my ($cfg_file, $file, $rel) = @ARGV;
+open my $c, "<", $cfg_file or die; my $cfg = JSON::PP->new->decode(do { local $/; <$c> });
+open my $t, "<", $file or die; my $text = do { local $/; <$t> };
+my $pins = () = $text =~ /local commit=/g;
+my $found = 0;
+for my $m (@{ $cfg->{customManagers} }) {
+  next unless grep { my $p = $_; $p =~ s{^/|/$}{}g; $rel =~ /$p/ } @{ $m->{managerFilePatterns} };
+  # One count per match, not per captured group.
+  for my $s (@{ $m->{matchStrings} }) { $found++ while $text =~ /$s/g; }
+}
+print "$pins $found\n";
 ' "$cfg" "$REPO_ROOT/$f" "$f"
     assert_success
     read -r pins found <<<"$output"
