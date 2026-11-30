@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.0](https://github.com/KevinDeBenedetti/dotfiles/compare/v0.20.0...v0.21.0) (2026-11-30)
+
+
+### Features
+
+* **settings:** keep co-authors, session links and tool names out of commits ([ca80245](https://github.com/KevinDeBenedetti/dotfiles/commit/ca80245b0ef7120b3fa45db15ef450dbaf7d1ec2))
+
 ## [0.20.0](https://github.com/KevinDeBenedetti/dotfiles/compare/v0.19.0...v0.20.0) (2026-11-27)
 
 
