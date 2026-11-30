@@ -17,7 +17,7 @@ issue per reviewable change, written from the code it touches.
 
 Everything you write onto GitHub — titles, bodies — is in English, whatever
 the conversation language, and reads as the owner's own issue:
-no AI attribution, no "Generated with …" line.
+no AI attribution, no "Generated with …" line, no AI tool named.
 
 ## 1. Mode
 

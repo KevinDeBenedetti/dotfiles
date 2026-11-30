@@ -21,7 +21,9 @@ agent (Claude Code, OpenCode, VS Code Copilot). A project's own `AGENTS.md` /
 
 - Everything written into a project or onto GitHub (code, comments, docs,
   commit messages, pull requests, issues) is in English and reads as the
-  owner's own work: no AI attribution, no `Co-Authored-By` naming an AI.
+  owner's own work: no AI attribution, no `Co-Authored-By` naming an AI, and
+  no AI tool named in a commit (scope included), a branch name, a pull
+  request or an issue.
 - Talk with the owner in the language they write in.
 - State only what you read in the repository or ran: commands, paths, options
   and links are verified, never written from memory.

@@ -1667,6 +1667,31 @@ todo_layout() {
   done
 }
 
+@test "the owner's work names no AI tool: not in a commit, its scope, a branch or a PR" {
+  # The rule's sources and the copies that must change with them.
+  local f
+  for f in "$REPO_ROOT/AGENTS.md" "$CONFIG_DIR/agents/AGENTS.md" \
+    "$CONFIG_DIR/skills/commit-types/SKILL.md" "$CONFIG_DIR/skills/git-workflow/SKILL.md" \
+    "$REPO_ROOT/scripts/ai/git-aicommit"; do
+    grep -qi 'no AI tool' "$f" || fail "$f does not say the work names no AI tool"
+  done
+  run grep -F 'commit message in English' "$CONFIG_DIR/vscode/settings.json"
+  assert_output --partial "no AI tool"
+  local cmd
+  for cmd in audit commit next-issue new-issue next-task pr; do
+    grep -qi 'no AI tool' "$CONFIG_DIR/skills/$cmd/SKILL.md" || fail "$cmd says nothing about naming an AI tool"
+  done
+  # The app's claude/ session branch is never kept.
+  run grep -qi 'no AI tool in a branch name' "$CONFIG_DIR/skills/git-workflow/SKILL.md"
+  assert_success
+}
+
+@test "VS Code adds no AI co-author trailer to commits" {
+  # The default is off today; pinned so a new default cannot add one.
+  run grep -F '"git.addAICoAuthor"' "$CONFIG_DIR/vscode/settings.json"
+  assert_output --partial '"off"'
+}
+
 @test "Claude Code adds no attribution to commits or pull requests" {
   local settings="$CONFIG_DIR/claude/settings.json"
   run jq -r '.attribution.commit' "$settings"
@@ -1676,4 +1701,7 @@ todo_layout() {
   assert_output "true"
   run jq -r '.attribution.pr' "$settings"
   assert_output ""
+  # No claude.ai session link on commits and PRs from web or Remote Control.
+  run jq -r '.attribution.sessionUrl' "$settings"
+  assert_output "false"
 }

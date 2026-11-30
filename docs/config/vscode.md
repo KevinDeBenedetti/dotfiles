@@ -45,6 +45,7 @@ Debian. Each extension listed in `extensions.json` is installed with
 | `editor.wordWrap`                        | `on`         |
 | `editor.bracketPairColorization.enabled` | `true`       |
 | `git.autofetch`                          | `true`       |
+| `git.addAICoAuthor`                      | `off`        |
 | `telemetry.telemetryLevel`               | `off`        |
 
 ### Formatters

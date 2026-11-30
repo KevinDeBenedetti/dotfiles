@@ -73,7 +73,8 @@ above when adding one.
   (`git-workflow`, with the message following `commit-types`).
 - **Write as the owner**: commit messages, pull requests, issues and comments
   read as the owner's own work, with no AI attribution: no "Generated with …"
-  line, no `Co-Authored-By` naming an AI.
+  line, no `Co-Authored-By` naming an AI, and no AI tool named in them, a
+  commit scope or a branch name.
 - **Never read or write secrets**: `.env*`, `*.pem`, `*.key`, `~/.ssh`,
   `~/.aws`, `~/.gnupg`. Hand over the values to paste instead.
 - **Never commit infrastructure details** (real IPs, host names): SSH hosts go

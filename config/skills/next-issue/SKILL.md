@@ -17,7 +17,8 @@ through the issues only they can do (`manual`).
 
 Everything you write into the project or onto GitHub — code, comments, docs,
 issue text, the proposed commit message — is in English, whatever the
-conversation language, and reads as the owner's own work: no AI attribution.
+conversation language, and reads as the owner's own work: no AI attribution,
+no AI tool named.
 
 Every command left to the owner — branch, commit, push, pull request, a "Try
 it" line, a manual step on this machine — is handed over runnable from the
