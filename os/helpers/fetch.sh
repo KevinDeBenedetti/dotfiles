@@ -4,6 +4,10 @@
 # fingerprint, and git clones at a pinned commit.
 # Sourced, never executed.
 
+# apt_install: the .deb installs keep a changed packaged config file too.
+# shellcheck source=apt.sh
+source "$( cd -- "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd -P )/apt.sh"
+
 # fetch_verified <url> <sha256> <dest>
 # Download <url> to <dest> and keep it only if its SHA-256 is <sha256>. On any
 # failure (HTTP error, truncated or tampered download) <dest> is removed and
@@ -68,7 +72,7 @@ install_from_tarball() {
 
 # install_deb_verified <name> <url> <sha256>
 # Download a .deb, keep it only if its SHA-256 is <sha256>, and install it
-# with apt-get through $SUDO (apt resolves its dependencies, unlike dpkg -i).
+# with apt_install (apt resolves its dependencies, unlike dpkg -i).
 # Nothing reaches apt unless it matched; the temp dir is removed whatever
 # happens.
 install_deb_verified() {
@@ -80,7 +84,7 @@ install_deb_verified() {
     printf '%b' "${red:-}[error]${no_color:-} $url could not be downloaded or does not match its pinned SHA-256 — $name not installed.\n"
     rc=1
   elif ! chmod 644 "$tmp/$name.deb" \
-      || ! ${SUDO:-} apt-get install -y --no-install-recommends "$tmp/$name.deb"; then
+      || ! apt_install "$tmp/$name.deb"; then
     printf '%b' "${red:-}[error]${no_color:-} apt could not install $name — $name not installed.\n"
     rc=1
   fi

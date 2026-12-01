@@ -13,6 +13,11 @@ setup() {
   load 'test_helper/bats-support/load'
   load 'test_helper/bats-assert/load'
   load 'test_helper/bats-file/load'
+
+  # apt_install, which the script's functions call (they reach the tests'
+  # apt-get stub through it).
+  # shellcheck source=../os/helpers/apt.sh
+  source "$REPO_ROOT/os/helpers/apt.sh"
 }
 
 # --- Script existence & syntax ---
@@ -322,7 +327,7 @@ net.ipv6.conf.default.accept_ra = 0"
   assert_output --partial '"origin=Debian,codename=${distro_codename}-security,label=Debian-Security";'
   refute_output --partial '"${distro_id}:${distro_codename}-security"'
   run cat "$CALLS"
-  assert_line --partial "apt-get install -y --no-install-recommends unattended-upgrades"
+  assert_line --partial "apt-get install -y --no-install-recommends -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold unattended-upgrades"
 }
 
 @test "unattended-upgrades clears the packaged origins and leaves the conffile alone" {

@@ -140,6 +140,8 @@ load_install_kubectl() {
     if [ "$1" = -v ] && [ "$2" = gpg ]; then [ -z "${NO_GPG:-}" ]; return; fi
     builtin command "$@"
   }
+  # shellcheck source=../os/helpers/apt.sh
+  source "$REPO_ROOT/os/helpers/apt.sh"
   eval "$(sed -n '/^install_kubectl()/,/^}/p' "$K8S_SCRIPT")"
   declare -F install_kubectl >/dev/null || fail "install_kubectl not found in $K8S_SCRIPT"
 }
@@ -170,7 +172,7 @@ load_install_kubectl() {
   run cat "$LOG"
   assert_line --index 0 --regexp '^key https://prod-cdn\.packages\.k8s\.io/repositories/isv:/kubernetes:/core:/stable:/v1\.[0-9]+/deb/Release\.key [0-9A-F]{40} '
   assert_line --index 1 'apt-get update -qq'
-  assert_line --index 2 'apt-get install -y kubectl'
+  assert_line --index 2 'apt-get install -y --no-install-recommends -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold kubectl'
 }
 
 @test "install_kubectl installs gnupg first on a system without gpg" {
@@ -181,7 +183,7 @@ load_install_kubectl() {
   assert_success
   run cat "$LOG"
   assert_line --index 0 'apt-get update -qq'
-  assert_line --index 1 'apt-get install -y -qq --no-install-recommends gnupg'
+  assert_line --index 1 'apt-get install -y --no-install-recommends -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold -qq gnupg'
   assert_line --index 2 --regexp '^key https://prod-cdn\.packages\.k8s\.io/'
 }
 
@@ -203,7 +205,7 @@ load_install_kubectl() {
   run grep -c 'v1.32' "$LIST"
   assert_output "0"
   run cat "$LOG"
-  assert_line 'apt-get install -y kubectl'
+  assert_line 'apt-get install -y --no-install-recommends -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold kubectl'
 }
 
 @test "install_kubectl leaves kubectl alone when it is current, or not installed from pkgs.k8s.io" {

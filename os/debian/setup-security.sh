@@ -23,6 +23,10 @@ source "$( cd -- "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd -P )/..
 # shellcheck source=../helpers/infra.sh
 source "$( cd -- "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd -P )/../helpers/infra.sh"
 
+# apt_install: installs that keep a changed packaged config file, without a prompt.
+# shellcheck source=../helpers/apt.sh
+source "$( cd -- "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd -P )/../helpers/apt.sh"
+
 # Configurable via env vars (set before sourcing or in init.sh)
 SSH_PORT="${SSH_PORT:-22}"
 SSH_ALLOWED_USERS="${SSH_ALLOWED_USERS:-}"
@@ -240,7 +244,7 @@ install_configure_ufw() {
 
   printf '%b' "\n\n${red}[security] =>${no_color} Install and configure UFW\n\n"
 
-  $SUDO apt-get install -y --no-install-recommends ufw
+  apt_install ufw
 
   # ufw needs a real netfilter backend (NET_ADMIN); these are best-effort so the
   # run still completes in containers / unprivileged environments.
@@ -288,7 +292,7 @@ install_configure_fail2ban() {
   # python3-systemd is only a Recommends of fail2ban, but `backend = systemd`
   # below cannot start without it: fail2ban would exit at once, hidden by the
   # `|| true` on its restart.
-  $SUDO apt-get install -y --no-install-recommends fail2ban python3-systemd
+  apt_install fail2ban python3-systemd
 
   # Create local jail config (never edit jail.conf directly).
   # Unquoted heredoc so $SSH_PORT expands — the jail must watch the same port
@@ -340,16 +344,16 @@ install_configure_crowdsec() {
     # rotated or swapped key aborts the run instead of being trusted silently
     # (install_apt_key, os/helpers/fetch.sh).
     local keyring="/etc/apt/keyrings/crowdsec_crowdsec-archive-keyring.gpg"
-    $SUDO apt-get install -y --no-install-recommends ca-certificates gnupg
+    apt_install ca-certificates gnupg
     install_apt_key https://packagecloud.io/crowdsec/crowdsec/gpgkey \
       "6A89E3C2303A901A889971D3376ED5326E93CD0C" "$keyring" || return 1
     echo "deb [signed-by=$keyring] https://packagecloud.io/crowdsec/crowdsec/any/ any main" \
       | $SUDO tee /etc/apt/sources.list.d/crowdsec_crowdsec.list > /dev/null
     $SUDO apt-get update -qq
-    $SUDO apt-get install -y --no-install-recommends crowdsec
+    apt_install crowdsec
 
     # Install the firewall bouncer (works with iptables/nftables)
-    $SUDO apt-get install -y --no-install-recommends crowdsec-firewall-bouncer-iptables
+    apt_install crowdsec-firewall-bouncer-iptables
   else
     printf '%b' "${red}[security]${no_color} CrowdSec already installed — skipping.\n"
   fi
@@ -371,7 +375,7 @@ install_configure_crowdsec() {
 install_configure_unattended_upgrades() {
   printf '%b' "\n\n${red}[security] =>${no_color} Install and configure unattended-upgrades\n\n"
 
-  $SUDO apt-get install -y --no-install-recommends \
+  apt_install \
     unattended-upgrades \
     apt-listchanges
 
@@ -564,7 +568,7 @@ apparmor_active() {
 configure_apparmor() {
   printf '%b' "\n\n${red}[security] =>${no_color} Ensure AppArmor is enabled\n\n"
 
-  $SUDO apt-get install -y --no-install-recommends apparmor apparmor-utils
+  apt_install apparmor apparmor-utils
 
   # Enable AppArmor on boot, only where the kernel does not run it already.
   # The file it edits is checked too: before the next reboot, /proc/cmdline
@@ -593,7 +597,7 @@ configure_apparmor() {
 install_audit_tools() {
   printf '%b' "\n\n${red}[security] =>${no_color} Install security audit tools\n\n"
 
-  $SUDO apt-get install -y --no-install-recommends \
+  apt_install \
     lynis \
     rkhunter \
     chkrootkit \
