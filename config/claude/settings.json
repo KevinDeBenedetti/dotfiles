@@ -191,7 +191,6 @@
       "Bash(command -v prek)",
       "Bash(prek --version)",
       "Bash(prek install *)",
-      "Bash(kubeconform -strict -summary platform/security/manifests/network-allow-policies.yaml)",
       "WebFetch(domain:pypi.org)",
       "WebFetch(domain:files.pythonhosted.org)",
       "WebFetch(domain:gethomepage.dev)",
@@ -206,31 +205,21 @@
       "mcp__context7__resolve-library-id",
       "mcp__context7__query-docs",
       "Bash(rtk shellcheck *)",
-      "Bash(PATH=__TRACKED_VAR__/venv-audit/bin:__TRACKED_VAR__ python3 scripts/check-chart-values.py --local-only)",
       "Bash(command -v ansible-inventory)",
-      "Bash(ANSIBLE_CONFIG=ansible/ansible.cfg ansible-inventory --list)",
       "Bash(rtk git *)",
       "Bash(command -v gitleaks)",
       "WebFetch(domain:get.k3s.io)",
-      "Bash(DOCS_DIR=docs bash .github/actions/check-docs-links/check-docs-links.sh)",
-      "Bash(DOCS_DIR=docs bash .github/actions/check-vitepress-md/check-vitepress-md.sh)",
-      "Bash(PREK_HOME=__TRACKED_VAR__/prek prek run --files .github/workflows/ci-cd.yml SECURITY.md docs/workflows/cd-buildkit.md)",
-      "Bash(SKIP=actionlint PREK_HOME=__TRACKED_VAR__/prek prek run --files .github/workflows/ci-cd.yml SECURITY.md docs/workflows/cd-buildkit.md)",
       "WebSearch",
       "WebFetch(domain:github.blog)",
       "WebFetch(domain:api.scorecard.dev)",
       "WebFetch(domain:galaxy.ansible.com)",
       "WebFetch(domain:login.infomaniak.com)",
       "WebFetch(domain:api.osv.dev)",
-      "Bash(sed -n 81,100p docs/setup/macos.md)",
-      "Bash(sed -n 24,58p os/macos/setup-base.sh)",
       "WebFetch(domain:charts.jetstack.io)",
       "WebFetch(domain:charts.external-secrets.io)",
       "WebFetch(domain:external-secrets.io)",
       "WebFetch(domain:kubernetes-sigs.github.io)",
       "WebFetch(domain:stakater.github.io)",
-      "Bash(cat __TRACKED_VAR__/pss.path)",
-      "Bash(grep -n -B2 -A6 'name: platform-vault-server-test' __TRACKED_VAR__/r/platform-vault.yaml)",
       "Bash(kubectl * get *)",
       "Bash(kubectl * describe *)",
       "Bash(kubectl * logs *)",
@@ -418,10 +407,6 @@
       "Bash(rtk delta *)",
       "Bash(rtk prek --version)",
       "Bash(rtk prek install *)",
-      "Bash(rtk kubeconform -strict -summary platform/security/manifests/network-allow-policies.yaml)",
-      "Bash(rtk sed -n 81,100p docs/setup/macos.md)",
-      "Bash(rtk sed -n 24,58p os/macos/setup-base.sh)",
-      "Bash(rtk grep -n -B2 -A6 'name: platform-vault-server-test' __TRACKED_VAR__/r/platform-vault.yaml)",
       "Bash(rtk kubectl * get *)",
       "Bash(rtk kubectl * describe *)",
       "Bash(rtk kubectl * logs *)",
@@ -601,15 +586,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cmd=$(jq -r '.tool_input.command // \"\"'); if printf '%s' \"$cmd\" | grep -qE '(^|[^[:alnum:]_.-])git([[:space:]]+(-[Cc]|--git-dir|--work-tree|--namespace|--exec-path|--config-env)[[:space:]]+[^[:space:]]+|[[:space:]]+-[^[:space:]]+)*[[:space:]]+(commit|push)([^[:alnum:]_-]|$)'; then echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"git commit/push sont bloqués par la configuration (settings.json)\"}}'; fi"
+            "command": "cmd=$(jq -r '.tool_input.command // \"\"'); if printf '%s' \"$cmd\" | grep -qE '(^|[^[:alnum:]_.-])git([[:space:]]+(-[Cc]|--git-dir|--work-tree|--namespace|--exec-path|--config-env)[[:space:]]+[^[:space:]]+|[[:space:]]+-[^[:space:]]+)*[[:space:]]+(commit|push)([^[:alnum:]_-]|$)'; then echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"git commit/push are blocked by the configuration (settings.json)\"}}'; fi"
           },
           {
             "type": "command",
-            "command": "cmd=$(jq -r '.tool_input.command // \"\"'); if printf '%s' \"$cmd\" | grep -qE '(^|[^[:alnum:]_.-])kubectl[[:space:]]([^;&|]*[[:space:]])?(apply|delete|patch|rollout|create|annotate|edit|scale|exec|debug|run|replace|set|label|taint|cordon|uncordon|drain|cp|expose|autoscale)([^[:alnum:]_-]|$)'; then echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"kubectl est en lecture seule pour l agent : les verbes mutants sont bloqués par la configuration (settings.json)\"}}'; fi"
+            "command": "cmd=$(jq -r '.tool_input.command // \"\"'); if printf '%s' \"$cmd\" | grep -qE '(^|[^[:alnum:]_.-])kubectl[[:space:]]([^;&|]*[[:space:]])?(apply|delete|patch|rollout|create|annotate|edit|scale|exec|debug|run|replace|set|label|taint|cordon|uncordon|drain|cp|expose|autoscale)([^[:alnum:]_-]|$)'; then echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"kubectl is read-only for the agent: mutating verbs are blocked by the configuration (settings.json)\"}}'; fi"
           },
           {
             "type": "command",
-            "command": "cmd=$(jq -r '.tool_input.command // \"\"'); if printf '%s' \"$cmd\" | grep -qE '(^|[^[:alnum:]_.-])kubectl[[:space:]]([^;&|]*[[:space:]])?get[[:space:]]([^;&|]*[[:space:],])?secrets?([[:space:]/,]|$)'; then echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"la lecture des Secrets Kubernetes est bloquée par la configuration (settings.json)\"}}'; fi"
+            "command": "cmd=$(jq -r '.tool_input.command // \"\"'); if printf '%s' \"$cmd\" | grep -qE '(^|[^[:alnum:]_.-])kubectl[[:space:]]([^;&|]*[[:space:]])?get[[:space:]]([^;&|]*[[:space:],])?secrets?([[:space:]/,]|$)'; then echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"reading Kubernetes Secrets is blocked by the configuration (settings.json)\"}}'; fi"
           }
         ]
       },

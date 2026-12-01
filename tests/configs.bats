@@ -132,6 +132,26 @@ setup() {
   assert_failure
 }
 
+@test "claude settings carry no one-off rule with a redacted __TRACKED_VAR__ path" {
+  # A session's approved command, saved with its paths redacted, can never
+  # match again: it is a leftover, not a rule.
+  run grep -l '__TRACKED_VAR__' "$CONFIG_DIR/claude/settings.json" "$CONFIG_DIR/claude/managed-settings.json"
+  assert_failure
+}
+
+@test "claude settings allow no fixed sed -n line range (a one-off approval)" {
+  run jq -e '[.permissions.allow[] | select(test("sed -n [0-9]+,[0-9]+p"))] | length == 0' "$CONFIG_DIR/claude/settings.json"
+  assert_success
+}
+
+@test "claude hook deny messages are in English (ASCII only)" {
+  local f
+  for f in settings.json managed-settings.json; do
+    run jq -e '[.. | strings | select(test("permissionDecisionReason")) | scan("[^\\x00-\\x7F]")] | length == 0' "$CONFIG_DIR/claude/$f"
+    assert_success
+  done
+}
+
 @test "no config/ file hardcodes a /Users/<name> absolute path" {
   # Machine-specific macOS home paths must never be committed: they break on
   # other machines and leak the username. Use $HOME / ${userHome} instead.

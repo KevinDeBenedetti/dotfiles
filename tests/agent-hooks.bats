@@ -236,18 +236,9 @@ reference_bash_denies() {
 }
 
 @test "the reference settings deny editing every file they deny reading" {
-  # Edit denies still to be added to settings.json, which is write-denied to
-  # agents: remove each line here once the owner has added its Edit rule.
-  local pending='~/.kube/config
-~/.netrc
-~/.npmrc
-~/.config/opencode/llm-api-key
-**/*.pem
-**/*.key'
-  run jq -r --arg pending "$pending" '.permissions.deny as $d
+  run jq -r '.permissions.deny as $d
     | $d[] | select(startswith("Read(")) | ltrimstr("Read(") | rtrimstr(")")
-    | select(("Edit(" + . + ")") as $e | ($d | index($e)) | not)
-    | select(. as $p | ($pending | split("\n") | index($p)) | not)' "$CONFIG_DIR/claude/settings.json"
+    | select(("Edit(" + . + ")") as $e | ($d | index($e)) | not)' "$CONFIG_DIR/claude/settings.json"
   assert_success
   assert_output ""
 }
