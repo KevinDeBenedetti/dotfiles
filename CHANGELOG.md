@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.22.0](https://github.com/KevinDeBenedetti/dotfiles/compare/v0.21.0...v0.22.0) (2026-12-01)
+
+
+### Features
+
+* generate the denied commands and the commands to confirm of the agent guardrails ([4fab666](https://github.com/KevinDeBenedetti/dotfiles/commit/4fab666415d18d5d33105d62604b328f82a07bf5)), closes [#174](https://github.com/KevinDeBenedetti/dotfiles/issues/174) [#175](https://github.com/KevinDeBenedetti/dotfiles/issues/175) [#184](https://github.com/KevinDeBenedetti/dotfiles/issues/184)
+* run the macOS install in CI, follow the pinned sums with Renovate and link .zshrc ([607f454](https://github.com/KevinDeBenedetti/dotfiles/commit/607f4547a343bd42c8a1594459aab574cb415a59)), closes [#155](https://github.com/KevinDeBenedetti/dotfiles/issues/155) [#156](https://github.com/KevinDeBenedetti/dotfiles/issues/156) [#157](https://github.com/KevinDeBenedetti/dotfiles/issues/157) [#158](https://github.com/KevinDeBenedetti/dotfiles/issues/158) [#159](https://github.com/KevinDeBenedetti/dotfiles/issues/159) [#160](https://github.com/KevinDeBenedetti/dotfiles/issues/160) [#161](https://github.com/KevinDeBenedetti/dotfiles/issues/161) [#162](https://github.com/KevinDeBenedetti/dotfiles/issues/162) [#164](https://github.com/KevinDeBenedetti/dotfiles/issues/164) [#165](https://github.com/KevinDeBenedetti/dotfiles/issues/165) [#166](https://github.com/KevinDeBenedetti/dotfiles/issues/166) [#167](https://github.com/KevinDeBenedetti/dotfiles/issues/167) [#173](https://github.com/KevinDeBenedetti/dotfiles/issues/173)
+
+
+### Bug Fixes
+
+* drop the deprecated arc cask and read the Renovate regexes with Perl in the tests ([5cf0ff7](https://github.com/KevinDeBenedetti/dotfiles/commit/5cf0ff7eb7945225ae02fdd61aef611e188e90fb))
+* install kubectl from the Kubernetes package CDN ([fd23179](https://github.com/KevinDeBenedetti/dotfiles/commit/fd231796d8a400212b8be0cc06ef2ea2c3b87e19))
+* **settings:** drop one-off allow rules and put the hook deny messages in English ([25ebc85](https://github.com/KevinDeBenedetti/dotfiles/commit/25ebc85639618b021f73423e251fe1a7e4d0b040)), closes [#92](https://github.com/KevinDeBenedetti/dotfiles/issues/92) [#105](https://github.com/KevinDeBenedetti/dotfiles/issues/105)
+
 ## [0.21.0](https://github.com/KevinDeBenedetti/dotfiles/compare/v0.20.0...v0.21.0) (2026-11-30)
 
 
