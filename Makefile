@@ -57,20 +57,24 @@ test-security: ## Run security profile tests
 
 .PHONY: lint validate
 
+# Keeps, from a NUL-separated list of paths, those present in the working tree:
+# git still lists a tracked file deleted there until the deletion is staged.
+KEEP_PRESENT := while IFS= read -r -d '' f; do if [ -e "$$f" ]; then printf '%s\0' "$$f"; fi; done
+
 # The files come from git (tracked, plus new ones not ignored), so copies under
 # gitignored directories such as agent worktrees are never linted.
-LINT_FILES := git ls-files --cached --others --exclude-standard -- '*.sh' 'scripts/*/*' ':!:*.md' ':!:tests/test_helper'
+LINT_FILES := git ls-files -z --cached --others --exclude-standard -- '*.sh' 'scripts/*/*' ':!:*.md' ':!:tests/test_helper' | $(KEEP_PRESENT)
 
 # Warnings everywhere, plus two style checks the scripts are clean of: SC2004
 # (`$((i + 1))`, not `$(($i + 1))`) and SC2015 (`a && b || c` runs c when b fails).
 lint: ## Run ShellCheck on all shell scripts
-	$(LINT_FILES) | xargs shellcheck --severity=warning --shell=bash --format=gcc
-	$(LINT_FILES) | xargs shellcheck --severity=style --include=SC2004,SC2015 --shell=bash --format=gcc
+	$(LINT_FILES) | xargs -0 shellcheck --severity=warning --shell=bash --format=gcc
+	$(LINT_FILES) | xargs -0 shellcheck --severity=style --include=SC2004,SC2015 --shell=bash --format=gcc
 
 # Every tracked YAML file, as the prek hook does: git leaves out the vendored
 # test helpers (submodules) and untracked files.
 validate: ## Validate YAML files with yamllint
-	git ls-files -z '*.yml' '*.yaml' | xargs -0 yamllint --strict --config-file .yamllint.yml
+	git ls-files -z '*.yml' '*.yaml' | $(KEEP_PRESENT) | xargs -0 yamllint --strict --config-file .yamllint.yml
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Docker

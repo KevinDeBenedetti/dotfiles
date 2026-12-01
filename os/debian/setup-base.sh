@@ -19,6 +19,10 @@ source "$( cd -- "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd -P )/..
 # shellcheck source=../helpers/infra.sh
 source "$( cd -- "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd -P )/../helpers/infra.sh"
 
+# apt_install: installs that keep a changed packaged config file, without a prompt.
+# shellcheck source=../helpers/apt.sh
+source "$( cd -- "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd -P )/../helpers/apt.sh"
+
 # Install Git Credential Manager from a pinned release .deb. The SHA-256 of
 # each architecture's .deb is pinned here: following `latest` and checking it
 # against the digest of the same release let a compromised release through.
@@ -43,7 +47,7 @@ install_gcm() {
 install_lite_setup() {
   # Configure locale (prevents LC_* warnings on SSH login)
   printf '%b' "\n\n${red}[base] =>${no_color} Configure locale (en_US.UTF-8)\n\n"
-  $SUDO apt-get install -y --no-install-recommends locales
+  apt_install locales
   # Enable en_US.UTF-8 in locale.gen if not already present
   if ! grep -q '^en_US.UTF-8 UTF-8' /etc/locale.gen 2>/dev/null; then
     echo 'en_US.UTF-8 UTF-8' | $SUDO tee -a /etc/locale.gen
@@ -62,7 +66,7 @@ install_lite_setup() {
   if is_infra_managed; then
     printf '%b' "${red}[base]${no_color} Node managed by the infra repo ($INFRA_MARKER) — skipping Docker.\n"
   elif ! command -v docker &>/dev/null; then
-    $SUDO apt-get install -y --no-install-recommends \
+    apt_install \
       ca-certificates \
       gnupg
     $SUDO install -m 0755 -d /etc/apt/keyrings
@@ -79,7 +83,7 @@ https://download.docker.com/linux/${_DOCKER_DISTRO} \
 ${_DOCKER_CODENAME} stable" \
       | $SUDO tee /etc/apt/sources.list.d/docker.list > /dev/null
     $SUDO apt-get update -qq
-    $SUDO apt-get install -y --no-install-recommends \
+    apt_install \
       docker-ce \
       docker-ce-cli \
       containerd.io \
@@ -97,7 +101,7 @@ ${_DOCKER_CODENAME} stable" \
 
   # Install apt packages
   printf '%b' "\n\n${red}[base] =>${no_color} Install apt packages (cli)\n\n"
-  $SUDO apt-get install -y --no-install-recommends \
+  apt_install \
     ansible \
     fzf \
     ssh \
@@ -122,7 +126,7 @@ ${_DOCKER_CODENAME} stable" \
 https://apt.releases.hashicorp.com ${_HASHICORP_CODENAME} main" \
       | $SUDO tee /etc/apt/sources.list.d/hashicorp.list > /dev/null
     $SUDO apt-get update -qq
-    $SUDO apt-get install -y --no-install-recommends terraform
+    apt_install terraform
   else
     printf '%b' "${red}[base]${no_color} terraform already installed — skipping.\n"
   fi
@@ -150,7 +154,7 @@ https://apt.releases.hashicorp.com ${_HASHICORP_CODENAME} main" \
 install_additional_setup() {
   # Install additional apt packages
   printf '%b' "\n\n${red}[base] =>${no_color} Install apt packages (cli)\n\n"
-  $SUDO apt-get install -y --no-install-recommends \
+  apt_install \
     gh \
     nmap
 

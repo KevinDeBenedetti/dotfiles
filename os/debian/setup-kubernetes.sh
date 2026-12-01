@@ -80,7 +80,7 @@ install_kubectl() {
   # on its own on a bare Debian, this script failed the fingerprint check.
   if ! command -v gpg &>/dev/null; then
     { $SUDO apt-get update -qq \
-      && $SUDO apt-get install -y -qq --no-install-recommends gnupg; } || return 1
+      && apt_install -qq gnupg; } || return 1
   fi
   # The key of pkgs.k8s.io (the "isv:kubernetes OBS Project" key): one key
   # for every minor's repository, v1.32, v1.36 and v1.37 served the same one
@@ -91,7 +91,7 @@ install_kubectl() {
   echo "$entry" | $SUDO tee "$list" > /dev/null
   $SUDO chmod 644 "$list"
   $SUDO apt-get update -qq
-  $SUDO apt-get install -y kubectl
+  apt_install kubectl
 }
 
 install_lite_setup() {
@@ -119,6 +119,10 @@ source "$( cd -- "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd -P )/..
 # is_infra_managed: the steps the infra repo owns on its nodes step aside.
 # shellcheck source=../helpers/infra.sh
 source "$( cd -- "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd -P )/../helpers/infra.sh"
+
+# apt_install: installs that keep a changed packaged config file, without a prompt.
+# shellcheck source=../helpers/apt.sh
+source "$( cd -- "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd -P )/../helpers/apt.sh"
 
 # Install helm from a pinned release. The SHA-256 of each architecture's
 # tarball is pinned here, so neither a script nor a checksum fetched at install

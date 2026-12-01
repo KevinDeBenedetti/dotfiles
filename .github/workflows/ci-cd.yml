@@ -13,19 +13,34 @@ permissions:
   contents: read
 
 jobs:
+  # Whether the CI jobs run, decided once: they skip on the release-please PR
+  # (bot-authored branch of THIS repo — a branch name alone is not enough: any
+  # fork could name one release-please-*, and a skipped job counts as passed
+  # for required checks) and on the merged "chore(main): release x.y.z" commit
+  # that release-please's bot authored (a hand-made commit with that message
+  # runs everything). The `release` job gates on their results via always(), so
+  # a skipped run is not a failure and the tag is still minted without
+  # re-running the full suite on the release commit.
+  gate:
+    name: Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - name: Decide whether CI runs
+        id: gate
+        env:
+          RUN: >-
+            ${{ !(startsWith(github.event.head_commit.message, 'chore(main): release') && github.event.head_commit.author.email == '41898282+github-actions[bot]@users.noreply.github.com')
+            && !(startsWith(github.head_ref, 'release-please')
+                 && github.event.pull_request.head.repo.full_name == github.repository
+                 && github.event.pull_request.user.login == 'github-actions[bot]') }}
+        run: echo "run=$RUN" | tee -a "$GITHUB_OUTPUT"
+
   ci:
-    # Skip on the release-please PR (bot-authored branch of THIS repo — a branch
-    # name alone is not enough: any fork could name one release-please-*, and a
-    # skipped job counts as passed for required checks) and on the merged
-    # "chore(main): release x.y.z" commit that release-please's bot authored (a
-    # hand-made commit with that message runs everything) — the `release` job gates on these
-    # results via always(), so a skipped run is not a failure and the tag is
-    # still minted without re-running the full suite on the release commit.
-    if: >-
-      ${{ !(startsWith(github.event.head_commit.message, 'chore(main): release') && github.event.head_commit.author.email == '41898282+github-actions[bot]@users.noreply.github.com')
-      && !(startsWith(github.head_ref, 'release-please')
-           && github.event.pull_request.head.repo.full_name == github.repository
-           && github.event.pull_request.user.login == 'github-actions[bot]') }}
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-shell.yml@a1639087895b53759275161acf91a2571a50ca62 # v0.57.0
     with:
       run-shellcheck: true
@@ -43,12 +58,8 @@ jobs:
   # without its sub-directories (those hold the vendored helpers' own suites),
   # so each extra directory of the Makefile's BATS_DIRS gets a run here.
   ci-suites:
-    # Same guard as `ci`: skip on the release-please PR and the release commit.
-    if: >-
-      ${{ !(startsWith(github.event.head_commit.message, 'chore(main): release') && github.event.head_commit.author.email == '41898282+github-actions[bot]@users.noreply.github.com')
-      && !(startsWith(github.head_ref, 'release-please')
-           && github.event.pull_request.head.repo.full_name == github.repository
-           && github.event.pull_request.user.login == 'github-actions[bot]') }}
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -60,13 +71,24 @@ jobs:
       run-bats: true
       bats-tests-dir: ${{ matrix.tests-dir }}
 
+  # renovate.json through the renovate-config-validator hook of prek.toml, run
+  # by the reusable ci-prek.yml: the commit hook guards only the machines that
+  # installed it, not a change from the GitHub UI, a bot or --no-verify. Same
+  # hook, same Renovate version; its environment is cached, so the check runs
+  # on every change, prek.toml's included.
+  renovate-config:
+    name: Renovate config
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-prek.yml@a1639087895b53759275161acf91a2571a50ca62 # v0.57.0
+    permissions:
+      contents: read
+    with:
+      extra-args: renovate-config-validator --all-files
+
   security:
-    # Same guard as `ci`: skip on the release-please PR and the release commit.
-    if: >-
-      ${{ !(startsWith(github.event.head_commit.message, 'chore(main): release') && github.event.head_commit.author.email == '41898282+github-actions[bot]@users.noreply.github.com')
-      && !(startsWith(github.head_ref, 'release-please')
-           && github.event.pull_request.head.repo.full_name == github.repository
-           && github.event.pull_request.user.login == 'github-actions[bot]') }}
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     uses: KevinDeBenedetti/github-workflows/.github/workflows/security.yml@a1639087895b53759275161acf91a2571a50ca62 # v0.57.0
     permissions:
       contents: read
@@ -106,15 +128,18 @@ jobs:
   release:
     name: Release Please
     # Wait for CI: release-please only opens/updates the release PR (and later
-    # tags) once `ci` and `security` are green on the push to main. always()
-    # keeps this running even when those jobs are *skipped* on the release
-    # commit (skipped ≠ failure), so the tag is still created.
-    needs: [ci, ci-suites, security]
+    # tags) once the CI jobs are green on the push to main. always() keeps this
+    # running even when those jobs are *skipped* on the release commit
+    # (skipped ≠ failure), so the tag is still created; a failed gate skips
+    # them too, hence its own success.
+    needs: [gate, ci, ci-suites, renovate-config, security]
     if: >-
       ${{ always()
       && github.event_name == 'push'
       && github.ref == 'refs/heads/main'
+      && needs.gate.result == 'success'
       && needs.ci.result != 'failure' && needs.ci.result != 'cancelled'
+      && needs.renovate-config.result != 'failure' && needs.renovate-config.result != 'cancelled'
       && needs.ci-suites.result != 'failure' && needs.ci-suites.result != 'cancelled'
       && needs.security.result != 'failure' && needs.security.result != 'cancelled' }}
     uses: KevinDeBenedetti/github-workflows/.github/workflows/release.yml@a1639087895b53759275161acf91a2571a50ca62 # v0.57.0

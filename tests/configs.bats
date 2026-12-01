@@ -491,7 +491,7 @@ setup() {
 }
 
 @test "shared helper scripts exist" {
-  for helper in completions fetch homebrew oh-my-zsh proto; do
+  for helper in apt completions fetch homebrew infra oh-my-zsh proto; do
     assert_file_exists "$REPO_ROOT/os/helpers/${helper}.sh"
   done
 }
@@ -588,7 +588,7 @@ setup() {
   assert_failure
   run grep -cE 'github-workflows/\.github/workflows/[^@]+@[0-9a-f]{40}' \
     "$REPO_ROOT/.github/workflows/ci-cd.yml"
-  assert_output '5'
+  assert_output '6'
 }
 
 @test "CI's ShellCheck checks the extensionless scripts make lint checks" {
@@ -624,8 +624,9 @@ setup() {
   # Pinned so that widening the allowlist is a deliberate, reviewed change.
   run grep -q "allowed-bots: '\[\"github-actions\[bot\]\", \"release-please-global\[bot\]\", \"renovate\[bot\]\", \"kevindebenedetti-sums\[bot\]\"\]'" "$wf"
   assert_success
+  # The release-please PR guard, once in the gate job (issue 180).
   run grep -c "user.login == 'github-actions\[bot\]'" "$wf"
-  assert_output "3"
+  assert_output "1"
 }
 
 # --- commit/TODO automation moved to the /commit skill ---
@@ -1537,6 +1538,31 @@ todo_layout() {
   [ -z "$bad" ] || fail "broken links:"$'\n'"$bad"
 }
 
+@test "make lint and make validate skip a file deleted in the working tree (issue 179)" {
+  command -v make >/dev/null || skip "make is not installed"
+  # A throwaway repository: the Makefile, one script and one YAML file kept,
+  # one of each deleted but not staged (git ls-files --cached still lists them).
+  local r="$BATS_TEST_TMPDIR/repo"
+  mkdir -p "$r" "$BATS_TEST_TMPDIR/bin"
+  cp "$REPO_ROOT/Makefile" "$r/"
+  touch "$r/kept.sh" "$r/gone.sh" "$r/kept.yml" "$r/gone.yml"
+  git -C "$r" init -q && git -C "$r" add -A
+  rm "$r/gone.sh" "$r/gone.yml"
+  # Stand-in linters that print the files they were given.
+  local tool
+  for tool in shellcheck yamllint; do
+    printf '#!/bin/bash\nfor a in "$@"; do case "$a" in -*|*=*|warning|style|bash|gcc|.yamllint.yml) ;; *) printf "%%s\\n" "$a" ;; esac; done\n' \
+      >"$BATS_TEST_TMPDIR/bin/$tool"
+    chmod +x "$BATS_TEST_TMPDIR/bin/$tool"
+  done
+  PATH="$BATS_TEST_TMPDIR/bin:$PATH" run make -s -C "$r" --no-print-directory lint validate
+  assert_success
+  assert_line kept.sh
+  assert_line kept.yml
+  refute_line gone.sh
+  refute_line gone.yml
+}
+
 @test "make validate lints every tracked YAML file, as the prek hook does" {
   run sed -n '/^validate:/,/^$/p' "$REPO_ROOT/Makefile"
   assert_output --partial "git ls-files"
@@ -1691,11 +1717,43 @@ print "$pins $found\n";
 
 @test "CI skips the release commit only when release-please's bot authored it (issue 164)" {
   local wf="$REPO_ROOT/.github/workflows/ci-cd.yml" msg author
-  # Each guard pairs the message with the bot's author email, in one clause:
+  # The guard pairs the message with the bot's author email, in one clause:
   # a hand-made commit with the same message runs the full CI.
   msg=$(grep -c "startsWith(github.event.head_commit.message, 'chore(main): release')" "$wf")
   author=$(grep -c "startsWith(github.event.head_commit.message, 'chore(main): release') && github.event.head_commit.author.email == '41898282+github-actions\[bot\]@users.noreply.github.com')" "$wf")
-  [ "$msg" -eq 3 ] && [ "$author" -eq 3 ] || fail "$author of $msg release guards check the author"
+  [ "$msg" -eq 1 ] && [ "$author" -eq 1 ] || fail "$author of $msg release guards check the author"
+}
+
+@test "the release-commit skip is written once, in the gate job every CI job needs (issue 180)" {
+  local wf="$REPO_ROOT/.github/workflows/ci-cd.yml" job
+  command -v yq >/dev/null || skip "yq is not installed"
+  run yq -r '.jobs.gate.outputs.run' "$wf"
+  assert_output --partial 'steps.'
+  for job in ci ci-suites security renovate-config; do
+    run yq -r ".jobs[\"$job\"].needs" "$wf"
+    assert_output gate
+    run yq -r ".jobs[\"$job\"].if" "$wf"
+    assert_output "needs.gate.outputs.run == 'true'"
+  done
+  # A failed gate skips the jobs, and skipped is not failure: the release must
+  # wait for the gate's own success.
+  run yq -r '.jobs.release.needs | join(" ")' "$wf"
+  assert_output --partial gate
+  run yq -r '.jobs.release.if' "$wf"
+  assert_output --partial "needs.gate.result == 'success'"
+}
+
+@test "CI validates renovate.json with the prek hook of prek.toml (issue 151)" {
+  command -v yq >/dev/null || skip "yq is not installed"
+  # The reusable ci-prek.yml runs this repository's own prek.toml: the hook and
+  # the Renovate version CI runs are the ones a commit runs.
+  local wf="$REPO_ROOT/.github/workflows/ci-cd.yml"
+  run yq -r '.jobs["renovate-config"].uses' "$wf"
+  assert_output --regexp '^KevinDeBenedetti/github-workflows/\.github/workflows/ci-prek\.yml@[0-9a-f]{40}$'
+  run yq -r '.jobs["renovate-config"].with["extra-args"]' "$wf"
+  assert_output 'renovate-config-validator --all-files'
+  run grep -c 'id = "renovate-config-validator"' "$REPO_ROOT/prek.toml"
+  assert_output 1
 }
 
 # --- Small shell and config fixes (issue 166) ---

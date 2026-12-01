@@ -11,8 +11,6 @@ no_color='\033[0m'
 # SSH server's). Exported for the setup-*.sh scripts; $SUDO carries it too,
 # since sudo resets the environment.
 export DEBIAN_FRONTEND=noninteractive
-# Keep the local version of a changed packaged config file, without asking.
-APT_KEEP_CONF=(-o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
 
 # Console step increment
 i=1
@@ -72,6 +70,11 @@ if [ ! -f "$SCRIPT_PATH/setup-base.sh" ]; then
   bootstrap_checkout
   exec bash "$DOTFILES_INSTALL_DIR/os/debian/init.sh" "$@"
 fi
+
+# apt_install and APT_KEEP_CONF: a changed packaged config file keeps its
+# local version, without a prompt (the setup-*.sh scripts source it too).
+# shellcheck source=../helpers/apt.sh
+source "$HELPERS_DIR/apt.sh"
 
 # Default
 INSTALL_BASE="false"
@@ -205,7 +208,7 @@ i=$((i + 1))
 
 # Install common
 printf '%b' "\n${red}${i}.${no_color} Install commons\n\n"
-$SUDO apt-get install -y --no-install-recommends "${APT_KEEP_CONF[@]}" \
+apt_install \
   ca-certificates \
   curl \
   gnupg \
@@ -223,7 +226,7 @@ if [ ! -d "$HOME/.oh-my-zsh" ]; then
   printf '%b' "\n${red}${i}.${no_color} Install oh-my-zsh\n\n"
   i=$((i + 1))
 
-  $SUDO apt-get install -y --no-install-recommends "${APT_KEEP_CONF[@]}" zsh
+  apt_install zsh
   # Cloned at a pinned commit, no installer script (os/helpers/oh-my-zsh.sh).
   # shellcheck source=../helpers/oh-my-zsh.sh
   source "$HELPERS_DIR/oh-my-zsh.sh"

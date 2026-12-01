@@ -387,11 +387,39 @@ bootstrap_block() {
   assert_success
   run grep -E '_BOOTSTRAP_SUDO="sudo DEBIAN_FRONTEND=noninteractive"' "$script"
   assert_success
-  # A changed packaged config file keeps the local version, without a prompt.
-  run grep -cE 'apt-get (upgrade|install) .*"\$\{APT_KEEP_CONF\[@\]\}"' "$script"
-  assert_output 3
-  run grep -E '^APT_KEEP_CONF=\(-o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold\)$' "$script"
+  # A changed packaged config file keeps the local version, without a prompt:
+  # the options come from os/helpers/apt.sh, as for the setup scripts.
+  run grep -E '^source "\$HELPERS_DIR/apt\.sh"$' "$script"
   assert_success
+  run grep -cE 'apt-get upgrade .*"\$\{APT_KEEP_CONF\[@\]\}"' "$script"
+  assert_output 1
+}
+
+@test "apt_install installs through \$SUDO, keeping a changed packaged config file" {
+  local rec="$BATS_TEST_TMPDIR/sudo"
+  printf '#!/bin/sh\nprintf "%%s\\n" "$*" >>"%s/calls"\n' "$BATS_TEST_TMPDIR" >"$rec"
+  chmod +x "$rec"
+  # shellcheck source=../os/helpers/apt.sh
+  SUDO="$rec" bash -c "source '$REPO_ROOT/os/helpers/apt.sh' && apt_install ufw fail2ban"
+  run cat "$BATS_TEST_TMPDIR/calls"
+  assert_output 'apt-get install -y --no-install-recommends -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold ufw fail2ban'
+}
+
+@test "the Debian scripts install packages through apt_install only (issue 178)" {
+  # The one direct install left is init.sh's bootstrap of git, before the
+  # repository (and its helpers) is on the host.
+  run grep -nE 'apt-get install' "$REPO_ROOT"/os/debian/setup-*.sh "$REPO_ROOT"/os/helpers/*.sh
+  assert_output --regexp '^[^:]*/os/helpers/apt\.sh:[0-9]+:'
+  assert_equal "${#lines[@]}" 1
+  run grep -cE 'apt-get install' "$REPO_ROOT/os/debian/init.sh"
+  assert_output 1
+  run grep -E '_BOOTSTRAP_SUDO apt-get install -y --no-install-recommends git$' "$REPO_ROOT/os/debian/init.sh"
+  assert_success
+  local f
+  for f in setup-base setup-kubernetes setup-security; do
+    run grep -cE '^source .*/\.\./helpers/apt\.sh"$' "$REPO_ROOT/os/debian/$f.sh"
+    assert_output 1
+  done
 }
 
 @test "the Docker image does not set DEBIAN_FRONTEND for the scripts: init.sh does" {
