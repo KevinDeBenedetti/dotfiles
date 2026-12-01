@@ -6,6 +6,8 @@
       "Bash(git push)",
       "Bash(git push *)",
       "Bash(gh repo delete*)",
+      "Bash(gh auth token*)",
+      "Bash(git credential*)",
       "Read(**/.env)",
       "Edit(**/.env)",
       "Read(**/.env.local)",
@@ -44,8 +46,6 @@
       "Edit(~/.config/dotfiles/env.local.sh)",
       "Read(~/.config/opencode/llm-api-key)",
       "Edit(~/.config/opencode/llm-api-key)",
-      "Bash(gh auth token*)",
-      "Bash(git credential*)",
       "Bash(rtk git commit)",
       "Bash(rtk git commit *)",
       "Bash(rtk git push)",
@@ -57,12 +57,12 @@
     "ask": [
       "Bash(terraform apply*)",
       "Bash(terraform destroy*)",
-      "Bash(kubectl delete*)",
       "Bash(gh pr merge*)",
+      "Bash(kubectl delete*)",
       "Bash(rtk terraform apply*)",
       "Bash(rtk terraform destroy*)",
-      "Bash(rtk kubectl delete*)",
-      "Bash(rtk gh pr merge*)"
+      "Bash(rtk gh pr merge*)",
+      "Bash(rtk kubectl delete*)"
     ]
   },
   "disableBypassPermissionsMode": "disable",

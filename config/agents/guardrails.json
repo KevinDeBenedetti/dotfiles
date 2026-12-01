@@ -1,5 +1,73 @@
 {
-  "$comment": "Single source of the agent guardrails' secret paths. scripts/gen-guardrails.sh --write renders them into config/claude/settings.json, config/claude/managed-settings.json, config/opencode/opencode.json and config/copilot/hooks/agent-guard.sh; --check (tests/guardrails.bats) fails when a target differs. Paths: `**/<name>` is a file name in any directory, `~/<path>` a path under HOME, a trailing `/**` everything under a directory.",
+  "$comment": "Single source of the agent guardrails' denied commands and secret paths. scripts/gen-guardrails.sh --write renders them into config/claude/settings.json, config/claude/managed-settings.json, config/opencode/opencode.json and config/copilot/hooks/agent-guard.sh; --check (tests/guardrails.bats) fails when a target differs. Paths: `**/<name>` is a file name in any directory, `~/<path>` a path under HOME, a trailing `/**` everything under a directory.",
+  "commands": {
+    "$comment": "deny: the commands no agent may run; ask: the ones it runs only once confirmed. One group per reason. `words` is a whole command (`X` and `X <args>`), `withArgs` a command with arguments only (`X <args>`), `prefixes` a command prefix (`X*`); Claude also gets the `rtk X` twin of each. `managed`: denied by the managed policy too. `flagsBeforeVerb`: the Copilot guard also matches options between the program and the rest (`kubectl -n x delete`). `copilot: \"hand-written\"`: the guard's match for this group is written by hand (it skips git's value-taking options). Rules the tools express differently, as the Kubernetes Secret reads, stay hand-written in the targets.",
+    "deny": [
+      {
+        "reason": "git commit/push are done by the owner",
+        "words": ["git commit", "git push"],
+        "managed": true,
+        "copilot": "hand-written"
+      },
+      {
+        "reason": "deleting a repository is blocked",
+        "prefixes": ["gh repo delete"],
+        "managed": true
+      },
+      {
+        "reason": "kubectl is read-only for the agent: mutating verbs are blocked",
+        "prefixes": [
+          "kubectl apply",
+          "kubectl delete",
+          "kubectl patch",
+          "kubectl rollout",
+          "kubectl create",
+          "kubectl annotate",
+          "kubectl edit",
+          "kubectl scale",
+          "kubectl exec",
+          "kubectl debug",
+          "kubectl run",
+          "kubectl replace",
+          "kubectl set",
+          "kubectl label",
+          "kubectl taint",
+          "kubectl cordon",
+          "kubectl uncordon",
+          "kubectl drain",
+          "kubectl cp",
+          "kubectl expose",
+          "kubectl autoscale"
+        ],
+        "flagsBeforeVerb": true
+      },
+      {
+        "reason": "printing stored credentials is blocked",
+        "prefixes": ["gh auth token", "git credential"],
+        "managed": true
+      }
+    ],
+    "ask": [
+      {
+        "reason": "applying or destroying infrastructure needs confirmation",
+        "prefixes": ["terraform apply", "terraform destroy"],
+        "managed": true
+      },
+      {
+        "reason": "merging a pull request needs confirmation",
+        "prefixes": ["gh pr merge"],
+        "managed": true
+      },
+      {
+        "reason": "kubectl config view needs confirmation (--raw prints the kubeconfig credentials)",
+        "prefixes": ["kubectl config view"]
+      },
+      {
+        "reason": "gh api needs confirmation (it can call any write endpoint)",
+        "withArgs": ["gh api"]
+      }
+    ]
+  },
   "secrets": {
     "$comment": "deny: never read nor written by an agent. allow: the exceptions an agent may read, where the tool supports one; allowWrite: the ones it may also write. claudeEnvVariants: what `**/.env.*` becomes in Claude's permissions.deny, where a deny cannot be excepted (deny beats allow) and .env.example must stay readable.",
     "deny": [

@@ -86,6 +86,74 @@ setup() {
   done
 }
 
+# guard_decision <command> — the Copilot guard's decision on a shell command.
+guard_decision() {
+  jq -n --arg c "$1" '{tool_name: "Bash", tool_input: {command: $c}}' \
+    | bash "$COPY/config/copilot/hooks/agent-guard.sh" \
+    | jq -r '.hookSpecificOutput.permissionDecision // empty'
+}
+
+@test "a denied command added to the source is denied in every target, rtk twin included" {
+  # Built at runtime: the agent's own hooks block a command line naming a
+  # guarded command literally.
+  local GH=gh s="$COPY/config/agents/guardrails.json"
+  jq --arg p "$GH secret delete" '.commands.deny += [{reason: "deleting a secret is blocked", prefixes: [$p]}]' \
+    "$s" >"$s.new" && mv "$s.new" "$s"
+  GUARDRAILS_ROOT="$COPY" run "$GEN" --write
+  assert_success
+  run jq -e --arg r "Bash($GH secret delete*)" --arg t "Bash(rtk $GH secret delete*)" \
+    '(.permissions.deny | index($r)) and (.permissions.deny | index($t))' "$COPY/config/claude/settings.json"
+  assert_success
+  run jq -r --arg r "$GH secret delete*" '.permission.bash[$r] // "unset"' "$COPY/config/opencode/opencode.json"
+  assert_output deny
+  assert_equal "$(guard_decision "$GH secret delete TOKEN -R o/r")" deny
+  assert_equal "$(guard_decision "$GH secret list -R o/r")" ""
+  # Not marked managed: the managed policy stays as it was.
+  run jq -e --arg r "Bash($GH secret delete*)" '.permissions.deny | index($r) | not' "$COPY/config/claude/managed-settings.json"
+  assert_success
+}
+
+@test "a command to confirm added to the source asks in every target, after OpenCode's allows" {
+  local s="$COPY/config/agents/guardrails.json"
+  jq '.commands.ask += [{reason: "a release needs confirmation", prefixes: ["gh release create"]}]' \
+    "$s" >"$s.new" && mv "$s.new" "$s"
+  GUARDRAILS_ROOT="$COPY" run "$GEN" --write
+  assert_success
+  run jq -e '(.permissions.ask | index("Bash(gh release create*)")) and (.permissions.ask | index("Bash(rtk gh release create*)"))' \
+    "$COPY/config/claude/settings.json"
+  assert_success
+  # OpenCode keeps the last matching rule: the ask must come after `terraform *`'s allow.
+  run jq -r '.permission.bash | keys_unsorted | (index("gh release create*") > index("terraform *"))
+    and (index("terraform apply*") > index("terraform *"))' "$COPY/config/opencode/opencode.json"
+  assert_output true
+  run jq -r '.permission.bash["gh release create*"]' "$COPY/config/opencode/opencode.json"
+  assert_output ask
+  assert_equal "$(guard_decision "gh release create v1")" ask
+  assert_equal "$(guard_decision "gh release view v1")" ""
+}
+
+@test "the managed policy denies only the commands marked managed" {
+  local G=git K=kubectl
+  run jq -e --arg c "Bash($G commit)" --arg r "Bash(rtk $G credential*)" \
+    '(.permissions.deny | index($c)) and (.permissions.deny | index($r))' "$REPO_ROOT/config/claude/managed-settings.json"
+  assert_success
+  run jq -e --arg k "Bash($K apply*)" '.permissions.deny | index($k) | not' "$REPO_ROOT/config/claude/managed-settings.json"
+  assert_success
+}
+
+@test "a rendering keeps the hand-written command rules, in place" {
+  local G=git K=kubectl
+  GUARDRAILS_ROOT="$COPY" "$GEN" --write >/dev/null
+  # The Secret reads match flags anywhere: written by hand, kept as they are.
+  run jq -r --arg k "Bash($K get secret)" '.permissions.deny | index($k) != null' "$COPY/config/claude/settings.json"
+  assert_output true
+  run jq -r --arg k "$K * get secrets *" '.permission.bash[$k]' "$COPY/config/opencode/opencode.json"
+  assert_output deny
+  assert_equal "$(guard_decision "$K -n x get secret db")" deny
+  # The commit/push match skips git's value-taking options: hand-written too.
+  assert_equal "$(guard_decision "$G -C /tmp/r commit")" deny
+}
+
 @test "a target without the Copilot markers gets them, once" {
   GUARDRAILS_ROOT="$COPY" "$GEN" --write >/dev/null
   run grep -c '# >>> secret paths' "$COPY/config/copilot/hooks/agent-guard.sh"
