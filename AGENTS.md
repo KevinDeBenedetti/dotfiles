@@ -17,10 +17,14 @@ fresh clone; `make help` lists every target). Docker targets
 - Every config added under `config/` must be wired in `os/helpers/links.sh` and
   covered by a test in `tests/` (`configs.bats` for existence, `links.bats` for
   symlinks).
-- Agent guardrails exist in three places and must change together:
-  `config/claude/settings.json` (reference), `config/opencode/opencode.json`
-  (`permission`) and `config/copilot/hooks/agent-guard.sh`. Update
-  `tests/agent-hooks.bats` / `tests/configs.bats` with them.
+- Agent guardrails come from `config/agents/guardrails.json`: add a denied
+  command, a command to confirm or a secret path there, then
+  `scripts/gen-guardrails.sh --write` renders it into
+  `config/claude/settings.json`, `managed-settings.json`,
+  `config/opencode/opencode.json` and `config/copilot/hooks/agent-guard.sh`
+  (the owner runs it: the Claude files are write-denied). A rule outside the
+  source (hooks, sandbox network, the Kubernetes Secret reads) is changed by
+  hand in all of them together, with `tests/agent-hooks.bats`.
 - `managed-settings.json` is installed as a root-owned **copy**
   (`scripts/install-managed-settings.sh`), never a symlink. Mention that it
   must be re-installed after editing it.

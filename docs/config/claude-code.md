@@ -27,14 +27,22 @@ User-level Claude Code settings and the system-wide managed policy.
 > denies is missing from OpenCode or from the Copilot guard, or when a file
 > denied for reading can still be edited.
 >
-> The secret paths come from one source, `config/agents/guardrails.json`: one
-> deny list for reading and writing, and the exceptions (`.env.example`, the
-> public SSH files). `scripts/gen-guardrails.sh --write` renders them into the
-> four files (this one, `managed-settings.json`, OpenCode's `permission.read` /
-> `permission.edit`, the marked block of the Copilot guard) and leaves every
-> other rule as written; `tests/guardrails.bats` runs `--check`, which fails
-> when a file differs from the source. Agents may not write these files: the
-> owner runs `--write`, then re-installs the managed policy.
+> The denied commands, the commands to confirm and the secret paths come from
+> one source, `config/agents/guardrails.json`. `scripts/gen-guardrails.sh
+> --write` renders them into the four files: this one (`Bash(…)` denies and
+> asks with their `rtk …` twins, `Read(…)`/`Edit(…)`, the sandbox lists),
+> `managed-settings.json` (only the groups marked `managed`), OpenCode's
+> `permission.bash` / `read` / `edit`, and the marked blocks of the Copilot
+> guard. It leaves every other rule as written; `tests/guardrails.bats` runs
+> `--check`, which fails when a file differs from the source.
+>
+> To add a rule, edit the source, not the targets: a command goes in a group of
+> `commands.deny` or `commands.ask` (one group per reason: `words` for a whole
+> command, `withArgs` for a command with arguments, `prefixes` for a prefix),
+> a path in `secrets`. The `$comment`s of the file give every key. Then run
+> `scripts/gen-guardrails.sh --write`, re-install the managed policy
+> (`scripts/install-managed-settings.sh`) and `make test`. Agents may not
+> write the Claude files: the owner runs `--write`.
 
 ## Project instructions (`AGENTS.md` / `CLAUDE.md`)
 
