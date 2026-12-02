@@ -76,6 +76,7 @@ Core CLI tools installed via Homebrew. Split into lite (always) and additional (
 | [`fzf`](https://github.com/junegunn/fzf)                                          | Fuzzy finder for shell history, files, and more                         |
 | `gettext`                                                                         | GNU gettext utilities (`envsubst`, …)                                   |
 | [`gh`](https://cli.github.com)                                                    | GitHub CLI; the issue and pull request skills run through it            |
+| [Ghostty](https://ghostty.org) and JetBrains Mono Nerd Font                       | Terminal and its font, configured by `config/ghostty/` (casks)          |
 | [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager) | HTTPS Git credential helper behind `credential.helper = manager` (cask) |
 | [`helm`](https://helm.sh)                                                         | Kubernetes package manager                                              |
 | [`kubectl`](https://kubernetes.io/docs/reference/kubectl/)                        | Kubernetes command-line client                                          |
@@ -167,6 +168,7 @@ Running `-d` symlinks (or copies) config files from the repository into `$HOME`.
 | `config/zsh/.zshrc`             | `~/.zshrc`                                                    | symlink¹ |
 | `config/git/.gitconfig`         | `~/.gitconfig`                                                | symlink  |
 | `config/git/ignore`             | `~/.config/git/ignore`                                        | symlink  |
+| `config/ghostty/config.ghostty` | `~/.config/ghostty/config.ghostty`                            | symlink  |
 | `config/proto/.prototools`      | `~/.proto/.prototools`                                        | symlink  |
 | `config/oh-my-zsh/*.zsh-theme`  | `~/.oh-my-zsh/custom/themes/`                                 | symlink  |
 | `config/shell/*`                | `~/.config/dotfiles/`                                         | symlink  |

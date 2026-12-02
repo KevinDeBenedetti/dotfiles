@@ -8,7 +8,7 @@ autoload -U colors && colors
 PROMPT='%{$fg_bold[cyan]%}%c%{$reset_color%} $(git_prompt_info)%(?:%{$fg_bold[green]%}❯ :%{$fg_bold[red]%}❯ )%{$reset_color%}'
 
 # Right prompt: timestamp
-RPROMPT='%{$fg[240]%}%D{%H:%M}%{$reset_color%}'
+RPROMPT='%F{240}%D{%H:%M}%f'
 
 # Git
 ZSH_THEME_GIT_PROMPT_PREFIX="%{$fg_bold[blue]%}(%{$fg[red]%}"
