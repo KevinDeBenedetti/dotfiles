@@ -217,9 +217,21 @@ link_shared_configs() {
     link_with_backup "$config_dir/opencode/opencode.json" "$HOME/.config/opencode/opencode.json"
   fi
 
+  # opencode plugins → ~/.config/opencode/plugins/, linked one by one (the dir
+  # may hold plugins installed by hand). rtk.ts rewrites shell commands through
+  # rtk; config/opencode/opencode.json gives each bash rule its rtk twin.
+  if [ -d "$config_dir/opencode/plugins" ]; then
+    mkdir -p "$HOME/.config/opencode/plugins"
+    for item in "$config_dir/opencode/plugins/"*; do
+      [ -f "$item" ] || continue
+      link_with_backup "$item" "$HOME/.config/opencode/plugins/$(basename "$item")"
+    done
+  fi
+
   # VS Code Copilot agent hooks → ~/.copilot/hooks/ (user-level hook location).
   # agent-guard mirrors the hard denies of config/claude/settings.json
-  # (git commit/push, mutating kubectl, secrets). Files are linked one by one:
+  # (git commit/push, mutating kubectl, secrets); rtk-rewrite rewrites shell
+  # commands through rtk, without approving them. Files are linked one by one:
   # ~/.copilot/ also holds Copilot's own local state.
   if [ -d "$config_dir/copilot/hooks" ]; then
     mkdir -p "$HOME/.copilot/hooks"

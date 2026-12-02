@@ -8,7 +8,8 @@
 #   config/claude/managed-settings.json  Read(…)/Edit(…), sandbox.filesystem
 #                                        denyRead/denyWrite/allowRead (managed:
 #                                        only the commands marked managed)
-#   config/opencode/opencode.json        permission.bash / read / edit
+#   config/opencode/opencode.json        permission.bash / read / edit, and the
+#                                        rtk twin of every bash rule
 #   config/copilot/hooks/agent-guard.sh  the generated blocks of the command
 #                                        checks and of is_sensitive_path
 #
@@ -105,6 +106,12 @@ render_opencode() {
     | .permission.bash |= (to_entries
         | splice_last(.key as $k | $asks | index([$k]) != null; [$asks[] | {key: ., value: "ask"}])
         | splice(.key as $k | $cmds | index([$k]) != null; [$cmds[] | {key: ., value: "deny"}])
+        # The rtk plugin rewrites `X` into `rtk X` (cat/head/tail into
+        # `rtk read`) before the rules are matched: every rule, hand-written
+        # ones included, is followed by its rtk twin with the same decision.
+        | map(select(.key | startswith("rtk ") | not))
+        | map(., (select(.key | test("^(command |\\*$)") | not)
+            | .key |= (if test("^(cat|head|tail)( |$)") then "rtk read *" else "rtk " + . end)))
         | from_entries)
     | ($paths | map(oc) | uniq) as $owned
     # Later rules win in OpenCode: the exceptions come after the denials.

@@ -33,6 +33,7 @@ install_lite_setup() {
     gh \
     helm \
     kubectl \
+    rtk \
     sshs \
     tree \
     watch \

@@ -126,11 +126,34 @@ always ask, since Copilot has no sandbox.
 | --------------------------------------- | ----------------------------------- | ------- |
 | `config/copilot/hooks/agent-guard.json` | `~/.copilot/hooks/agent-guard.json` | symlink |
 | `config/copilot/hooks/agent-guard.sh`   | `~/.copilot/hooks/agent-guard.sh`   | symlink |
+| `config/copilot/hooks/rtk-rewrite.json` | `~/.copilot/hooks/rtk-rewrite.json` | symlink |
+| `config/copilot/hooks/rtk-rewrite.sh`   | `~/.copilot/hooks/rtk-rewrite.sh`   | symlink |
 
 Copilot has no OS sandbox and its tool names differ from Claude Code's, so the
 hook is tool-agnostic: it inspects `tool_input.command` and every path-like
 argument. It needs `jq` and fails closed without it. Hooks are enabled by
 `chat.useHooks`. Keep the three configs in sync when changing a rule.
+
+### rtk rewrite
+
+The `rtk-rewrite` hook runs `rtk hook copilot`, which rewrites a shell command
+for token-optimized output (`git status` → `rtk git status`, `cat f` →
+`rtk read f`). It is the same file `rtk init -g --copilot` would install, with
+two changes:
+
+- **No approval.** `rtk hook copilot` approves every command it rewrites
+  (`permissionDecision: "allow"`). The wrapper drops that decision, so a
+  rewritten command still goes through VS Code's confirmation, and
+  `agent-guard` still matches it: its patterns accept the `rtk` prefix
+  (`rtk git push`, `rtk read .env`).
+- **No instructions file.** `rtk init` would append to
+  `~/.copilot/copilot-instructions.md`, which is a link to the shared
+  `config/agents/AGENTS.md`. The hook works without it.
+
+The wrapper fails open: without `rtk` or `jq`, or when `rtk` fails, it makes
+no decision and the command runs as typed. The Copilot CLI cannot rewrite a
+command, so there `rtk` denies it with an `rtk …` suggestion and the agent
+runs it again.
 
 ## Extensions
 

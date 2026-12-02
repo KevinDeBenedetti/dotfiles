@@ -150,6 +150,16 @@ run_link_shared_configs() {
   done
 }
 
+@test "link_shared_configs links every opencode plugin into HOME, one by one" {
+  run run_link_shared_configs
+  assert_success
+  local plugin
+  for plugin in "$CONFIG_DIR"/opencode/plugins/*; do
+    assert_symlink_to "$plugin" "$FAKE_HOME/.config/opencode/plugins/$(basename "$plugin")"
+  done
+  [ ! -L "$FAKE_HOME/.config/opencode/plugins" ]
+}
+
 @test "link_shared_configs links every claude hook script into HOME" {
   run run_link_shared_configs
   assert_success

@@ -1,0 +1,11 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "type": "command",
+        "command": "bash \"$HOME/.copilot/hooks/rtk-rewrite.sh\"",
+        "timeout": 5
+      }
+    ]
+  }
+}

@@ -38,7 +38,9 @@ setup() {
 
 @test "the configs links.sh links, and no other test names, exist" {
   local f
-  for f in copilot/hooks/agent-guard.json ollama/launchd/local.ollama-env.plist \
+  for f in copilot/hooks/agent-guard.json copilot/hooks/rtk-rewrite.json \
+           copilot/hooks/rtk-rewrite.sh opencode/plugins/rtk.ts \
+           ollama/launchd/local.ollama-env.plist \
            opencode/opencode.json ssh/config skills/debug-action/SKILL.md \
            skills/explain/SKILL.md agents/AGENTS.md claude/CLAUDE.md; do
     assert_file_exists "$CONFIG_DIR/$f"
@@ -383,6 +385,34 @@ setup() {
       done <<< "$rules"
     done
   done
+}
+
+@test "every OpenCode bash rule has its rtk twin, with the same decision and after it" {
+  # The rtk plugin rewrites commands before OpenCode matches them, and the last
+  # matching rule wins: each twin carries its rule's decision, in its place.
+  run jq -r '.permission.bash | to_entries as $e
+    | [range(0; $e | length)] as $idx
+    | $idx[] as $i | $e[$i]
+    | select(.key | test("^(rtk |command |\\*$)") | not)
+    | (if (.key | test("^(cat|head|tail)( |$)")) then "rtk read *" else "rtk " + .key end) as $t
+    | ([$idx[] | select($e[.].key == $t)] | last) as $j
+    | if $j == null then "missing: \($t)"
+      elif $e[$j].value != .value then "\($t) is \($e[$j].value), not \(.value)"
+      elif .key != "cat" and (.key | test("^(cat|head|tail) ") | not) and $j != $i + 1 then "\($t) does not follow \(.key)"
+      else empty end' "$CONFIG_DIR/opencode/opencode.json"
+  assert_success
+  assert_output ""
+}
+
+@test "the OpenCode rtk plugin is the upstream shim that delegates to rtk hook opencode" {
+  assert_file_exists "$CONFIG_DIR/opencode/plugins/rtk.ts"
+  run grep -q 'const argv = \["hook", "opencode"\]' "$CONFIG_DIR/opencode/plugins/rtk.ts"
+  assert_success
+}
+
+@test "the Copilot rtk hook runs the wrapper, not rtk itself" {
+  run jq -r '.hooks.PreToolUse[0].command' "$CONFIG_DIR/copilot/hooks/rtk-rewrite.json"
+  assert_output 'bash "$HOME/.copilot/hooks/rtk-rewrite.sh"'
 }
 
 @test "kubectl read verbs are allowed with leading flags, mutating verbs never" {

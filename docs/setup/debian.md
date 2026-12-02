@@ -329,7 +329,8 @@ Running `-d` symlinks (or copies) config files from the repository into `$HOME`.
 | `config/agents/AGENTS.md`       | `~/.config/opencode/AGENTS.md`            | symlink  |
 | `config/agents/AGENTS.md`       | `~/.copilot/copilot-instructions.md`      | symlink  |
 | `config/opencode/opencode.json` | `~/.config/opencode/opencode.json`        | symlink  |
-| `config/copilot/hooks/*`        | `~/.copilot/hooks/`                       | symlink  |
+| `config/opencode/plugins/*`     | `~/.config/opencode/plugins/`             | symlink⁴ |
+| `config/copilot/hooks/*`        | `~/.copilot/hooks/`                       | symlink⁴ |
 | `config/ai-tools/`              | `~/.config/ai-tools`                      | symlink  |
 | `scripts/*/*` (executables)     | `~/.local/bin/`                           | symlink  |
 | `config/ollama/`                | `~/.config/ollama`                        | symlink  |
@@ -341,6 +342,8 @@ Running `-d` symlinks (or copies) config files from the repository into `$HOME`.
 > ² Only when VS Code is installed: `settings.json` and `mcp.json` need the `code` CLI on `PATH`.
 >
 > ³ Only for a user-invoked skill (a slash command): see [Agent Skills](../config/skills.md#invocation).
+>
+> ⁴ The Debian profiles do not install `rtk`: without it, the OpenCode `rtk.ts` plugin turns itself off and the Copilot `rtk-rewrite` hook makes no decision, so commands run as typed.
 
 ### Local override stubs
 
