@@ -8,8 +8,9 @@
 #   config/claude/managed-settings.json  Read(…)/Edit(…), sandbox.filesystem
 #                                        denyRead/denyWrite/allowRead (managed:
 #                                        only the commands marked managed)
-#   config/opencode/opencode.json        permission.bash / read / edit, and a
-#                                        last shell deny per ~/ secret path
+#   config/opencode/opencode.json        permission.bash / read / edit, the rtk
+#                                        twin of every bash rule, and a last
+#                                        shell deny per ~/ secret path
 #   config/copilot/hooks/agent-guard.sh  the generated blocks of the command
 #                                        checks and of is_sensitive_path
 #
@@ -111,6 +112,14 @@ render_opencode() {
         | splice_last(.key as $k | $asks | index([$k]) != null; [$asks[] | {key: ., value: "ask"}])
         | splice(.key as $k | $cmds | index([$k]) != null; [$cmds[] | {key: ., value: "deny"}])
         | map(select(.key as $k | $shell_secrets | index([$k]) == null))
+        # The rtk plugin rewrites `X` into `rtk X` (cat/head/tail into
+        # `rtk read`) before the rules are matched: every rule, hand-written
+        # ones included, is followed by its rtk twin with the same decision.
+        # The secret path denies below need none: `*/.ssh*` already matches
+        # `rtk read ~/.ssh/x`.
+        | map(select(.key | startswith("rtk ") | not))
+        | map(., (select(.key | test("^(command |\\*$)") | not)
+            | .key |= (if test("^(cat|head|tail)( |$)") then "rtk read *" else "rtk " + . end)))
         + [$shell_secrets[] | {key: ., value: "deny"}]
         | from_entries)
     | ($paths | map(oc) | uniq) as $owned

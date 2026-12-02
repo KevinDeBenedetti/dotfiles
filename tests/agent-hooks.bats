@@ -242,3 +242,59 @@ reference_bash_denies() {
   assert_success
   assert_output ""
 }
+
+# --- Copilot rtk rewrite: config/copilot/hooks/rtk-rewrite.sh ---
+# A stub `rtk` on PATH stands for the real one: it prints $RTK_STUB_OUT and
+# exits $RTK_STUB_RC.
+
+stub_rtk() {
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  printf '#!/bin/sh\ncat >/dev/null\nprintf "%%s" "$RTK_STUB_OUT"\nexit "${RTK_STUB_RC:-0}"\n' >"$BATS_TEST_TMPDIR/bin/rtk"
+  chmod +x "$BATS_TEST_TMPDIR/bin/rtk"
+}
+
+# rtk_rewrite <stub output> [stub exit code] — the wrapper's output.
+rtk_rewrite() {
+  jq -n '{tool_name: "run_in_terminal", tool_input: {command: "ls"}}' \
+    | RTK_STUB_OUT="$1" RTK_STUB_RC="${2:-0}" PATH="$BATS_TEST_TMPDIR/bin:$PATH" \
+      bash "$CONFIG_DIR/copilot/hooks/rtk-rewrite.sh"
+}
+
+@test "rtk-rewrite keeps the rewrite but never approves it" {
+  stub_rtk
+  run rtk_rewrite '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecisionReason":"RTK auto-rewrite","updatedInput":{"command":"rtk ls"},"permissionDecision":"allow"}}'
+  assert_success
+  assert_equal "$(jq -r '.hookSpecificOutput.updatedInput.command' <<<"$output")" "rtk ls"
+  assert_equal "$(jq -r '.hookSpecificOutput.permissionDecision // "none"' <<<"$output")" none
+  run rtk_rewrite '{"permissionDecisionReason":"RTK auto-rewrite","modifiedArgs":{"command":"rtk ls"},"permissionDecision":"allow"}'
+  assert_success
+  assert_equal "$(jq -r '.permissionDecision // "none"' <<<"$output")" none
+}
+
+@test "rtk-rewrite passes a deny through (Copilot CLI's retry suggestion)" {
+  stub_rtk
+  run rtk_rewrite '{"permissionDecision":"deny","permissionDecisionReason":"use rtk ls"}'
+  assert_success
+  assert_equal "$(jq -r '.permissionDecision' <<<"$output")" deny
+}
+
+@test "rtk-rewrite makes no decision when rtk is missing, fails or prints nothing" {
+  run bash -c "jq -n '{tool_input: {command: \"ls\"}}' | PATH=/usr/bin:/bin bash '$CONFIG_DIR/copilot/hooks/rtk-rewrite.sh'"
+  assert_success
+  assert_output '{}'
+  stub_rtk
+  run rtk_rewrite 'garbage' 1
+  assert_success
+  assert_output '{}'
+  run rtk_rewrite ''
+  assert_success
+  assert_output '{}'
+}
+
+@test "agent-guard still blocks the rtk-rewritten forms" {
+  local GH=gh c
+  for c in "rtk $G push origin main" "rtk $K delete pod x" "rtk read .env" "rtk $GH repo delete o/r"; do
+    assert_equal "$(guard_decision "$(jq -n --arg c "$c" '{tool_name: "run_in_terminal", tool_input: {command: $c}}')")" deny
+  done
+  assert_equal "$(guard_decision "$(jq -n --arg c "rtk $GH api repos/o/r" '{tool_input: {command: $c}}')")" ask
+}

@@ -181,7 +181,7 @@ oc_bash_decision() {
     'cat "$HOME/.config/dotfiles/env.local.sh"' 'head /home/u/.config/dotfiles/env.local.sh' \
     'grep -r token ~/.ssh' 'cat /home/u/.ssh/id_work' 'cp ~/.aws/credentials /tmp/x' \
     'tail ~/.kube/config' 'less ~/.netrc' 'cat ~/.claude/.credentials.json' \
-    'cat ~/.ssh/config'; do
+    'cat ~/.ssh/config' 'rtk read ~/.ssh/id_work' 'rtk grep -r token $HOME/.aws'; do
     assert_equal "$c → $(oc_bash_decision "$c")" "$c → deny"
   done
   # Not a secret path: the usual rules decide.

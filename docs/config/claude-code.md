@@ -32,7 +32,8 @@ User-level Claude Code settings and the system-wide managed policy.
 > --write` renders them into the four files: this one (`Bash(…)` denies and
 > asks with their `rtk …` twins, `Read(…)`/`Edit(…)`, the sandbox lists),
 > `managed-settings.json` (only the groups marked `managed`), OpenCode's
-> `permission.bash` / `read` / `edit`, and the marked blocks of the Copilot
+> `permission.bash` / `read` / `edit` (each bash rule, hand-written ones
+> included, followed by its `rtk …` twin), and the marked blocks of the Copilot
 > guard. It leaves every other rule as written; `tests/guardrails.bats` runs
 > `--check`, which fails when a file differs from the source.
 >
@@ -40,6 +41,8 @@ User-level Claude Code settings and the system-wide managed policy.
 > path is also a shell deny on its suffix (`"*/.ssh*": "deny"`), last in
 > `permission.bash`: `cat ~/.ssh/id_work`, `$HOME/…` and the absolute path are
 > all refused, the `~/.ssh/config` exceptions too (one command may name both).
+> These rules have no `rtk …` twin: the suffix already matches the rewritten
+> command (`rtk read ~/.ssh/id_work`).
 > The name patterns (`.env`, `*.pem`, `*.key`) have no shell rule: as globs
 > they would refuse `grep process.env` or `jq .key`.
 >
@@ -131,7 +134,12 @@ The `rtk hook claude` hook rewrites many commands before the rules are matched
 (`git status` → `rtk git status`, `cat f` → `rtk read f`, `gh api …` →
 `rtk gh api …`), so every Bash rule has an `rtk` twin in the same list
 (`Bash(rtk git *)`, `Bash(rtk gh api *)` in ask, `Bash(rtk git push *)` in
-deny, …); `tests/configs.bats` enforces it. `kubectl` read verbs are also
+deny, …); `tests/configs.bats` enforces it. OpenCode gets the same rewrite
+from the `rtk.ts` plugin (`config/opencode/plugins/rtk.ts`, copied from
+upstream at the installed rtk version), and Copilot from the `rtk-rewrite`
+hook (see [VS Code](./vscode.md#rtk-rewrite)). In OpenCode,
+`scripts/gen-guardrails.sh` writes the twins itself, each right after its rule
+since the last matching rule wins. `kubectl` read verbs are also
 allowed with leading flags (`Bash(kubectl * get *)` matches `kubectl -n vault
 get pods`): mutating verbs and Secret reads stay denied by the hooks whatever
 precedes them.

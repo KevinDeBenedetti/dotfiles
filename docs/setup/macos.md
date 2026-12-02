@@ -80,6 +80,7 @@ Core CLI tools installed via Homebrew. Split into lite (always) and additional (
 | [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager) | HTTPS Git credential helper behind `credential.helper = manager` (cask) |
 | [`helm`](https://helm.sh)                                                         | Kubernetes package manager                                              |
 | [`kubectl`](https://kubernetes.io/docs/reference/kubectl/)                        | Kubernetes command-line client                                          |
+| [`rtk`](https://github.com/rtk-ai/rtk)                                            | Compresses command output for AI agents (hooked into the three tools)   |
 | [`sshs`](https://github.com/quantumsheep/sshs)                                    | Interactive SSH host selector (reads `~/.ssh/config`)                   |
 | [`terraform`](https://developer.hashicorp.com/terraform)                          | Infrastructure as code, from the `hashicorp/tap` tap                    |
 | `tree`                                                                            | Directory tree visualizer                                               |
@@ -183,6 +184,7 @@ Running `-d` symlinks (or copies) config files from the repository into `$HOME`.
 | `config/agents/AGENTS.md`       | `~/.config/opencode/AGENTS.md`                                | symlink  |
 | `config/agents/AGENTS.md`       | `~/.copilot/copilot-instructions.md`                          | symlink  |
 | `config/opencode/opencode.json` | `~/.config/opencode/opencode.json`                            | symlink  |
+| `config/opencode/plugins/*`     | `~/.config/opencode/plugins/`                                 | symlink  |
 | `config/copilot/hooks/*`        | `~/.copilot/hooks/`                                           | symlink  |
 | `config/ai-tools/`              | `~/.config/ai-tools`                                          | symlink  |
 | `scripts/*/*` (executables)     | `~/.local/bin/`                                               | symlink  |
