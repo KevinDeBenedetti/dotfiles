@@ -749,7 +749,7 @@
   },
   "advisorModel": "fable",
   "tui": "fullscreen",
-  "theme": "dark",
+  "theme": "dark-ansi",
   "switchModelsOnFlag": true,
   "remoteControlAtStartup": true,
   "agentPushNotifEnabled": true
