@@ -546,7 +546,6 @@
     "defaultMode": "auto",
     "additionalDirectories": []
   },
-  "model": "opus",
   "disableClaudeAiConnectors": true,
   "skillOverrides": {
     "anthropic-skills:built-in-browser": "user-invocable-only",
@@ -660,7 +659,6 @@
   },
   "sandbox": {
     "enabled": true,
-    "enableWeakerNetworkIsolation": true,
     "failIfUnavailable": true,
     "allowUnsandboxedCommands": false,
     "network": {
@@ -733,12 +731,13 @@
         "~/.ssh/config.d/**",
         "~/.ssh/known_hosts"
       ]
-    }
+    },
+    "enableWeakerNetworkIsolation": true
   },
   "effortLevel": "high",
   "modelSettings": {
     "claude-opus-5-5": {
-      "effortLevel": "xhigh",
+      "effortLevel": "medium",
       "autoCompactWindow": "auto"
     },
     "claude-sonnet-5-5": {
@@ -748,6 +747,8 @@
       "effortLevel": "xhigh"
     }
   },
+  "advisorModel": "fable",
+  "tui": "fullscreen",
   "theme": "dark",
   "switchModelsOnFlag": true,
   "remoteControlAtStartup": true,

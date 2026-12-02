@@ -302,23 +302,14 @@
   "chat.tools.urls.autoApprove": {
     "https://code.visualstudio.com": true,
     "https://github.com/microsoft/vscode/wiki/*": true,
-    "https://docs.github.com": {
-      "approveRequest": false,
-      "approveResponse": true
-    },
-    "https://github.com": {
-      "approveRequest": false,
-      "approveResponse": true
-    },
+    "https://docs.github.com": true,
+    "https://github.com": true,
     "https://www.google.com/search": {
       "approveRequest": true,
       "approveResponse": false
     },
     "https://docs.rxresu.me": true,
-    "https://raw.githubusercontent.com": {
-      "approveRequest": false,
-      "approveResponse": true
-    },
+    "https://raw.githubusercontent.com": true,
     "https://opencode.ai": {
       "approveRequest": true,
       "approveResponse": false
@@ -332,5 +323,6 @@
   "makefile.configureOnOpen": false,
   "claudeCode.hideOnboarding": true,
   "python.languageServer": "Default",
-  "explorer.confirmPasteNative": false
+  "explorer.confirmPasteNative": false,
+  "terminal.integrated.tabs.location": "left"
 }
