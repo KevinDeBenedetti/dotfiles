@@ -184,7 +184,6 @@ runs it again.
 | Server     | Type  | Description                                                 |
 | ---------- | ----- | ----------------------------------------------------------- |
 | `context7` | HTTP  | Context7 documentation API (`https://mcp.context7.com/mcp`) |
-| `shadcn`   | stdio | shadcn/ui component registry (`npx shadcn@4.11.0 mcp`)      |
 
 The `CONTEXT7_API_KEY` header comes from the `context7-api-key` input (`password: true`):
 VS Code prompts for it once and keeps it in its secret storage, so it is never
