@@ -8,7 +8,8 @@
 #   config/claude/managed-settings.json  Read(…)/Edit(…), sandbox.filesystem
 #                                        denyRead/denyWrite/allowRead (managed:
 #                                        only the commands marked managed)
-#   config/opencode/opencode.json        permission.bash / read / edit
+#   config/opencode/opencode.json        permission.bash / read / edit, and a
+#                                        last shell deny per ~/ secret path
 #   config/copilot/hooks/agent-guard.sh  the generated blocks of the command
 #                                        checks and of is_sensitive_path
 #
@@ -102,9 +103,15 @@ render_opencode() {
     # allows they narrow (`terraform *`).
     ($c.deny | patterns) as $cmds
     | ($c.ask | patterns) as $asks
+    # The shell does not expand ~ or $HOME: a secret home path is denied on
+    # its suffix, so ~/, $HOME/ and absolute spellings all match. Last, to win
+    # over `cat *` and the asks; no exceptions, as one command may name both.
+    | ([$s.deny[] | select(startswith("~/")) | "*/" + (.[2:] | sub("/\\*\\*$"; "")) + "*"] | uniq) as $shell_secrets
     | .permission.bash |= (to_entries
         | splice_last(.key as $k | $asks | index([$k]) != null; [$asks[] | {key: ., value: "ask"}])
         | splice(.key as $k | $cmds | index([$k]) != null; [$cmds[] | {key: ., value: "deny"}])
+        | map(select(.key as $k | $shell_secrets | index([$k]) == null))
+        + [$shell_secrets[] | {key: ., value: "deny"}]
         | from_entries)
     | ($paths | map(oc) | uniq) as $owned
     # Later rules win in OpenCode: the exceptions come after the denials.

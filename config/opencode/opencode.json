@@ -1,18 +1,14 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "model": "anthropic/claude-sonnet-5-5",
+  "small_model": "anthropic/claude-haiku-5-5",
   "provider": {
-    "custom": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "Custom OpenAI-compatible",
-      "options": {
-        "baseURL": "https://llm.example.com/v1",
-        "apiKey": "{file:~/.config/opencode/llm-api-key}"
-      },
-      "models": {
-        "example-model": {
-          "name": "Example model"
-        }
-      }
+    "anthropic": {
+      "whitelist": [
+        "claude-sonnet-5-5",
+        "claude-opus-5-5",
+        "claude-haiku-5-5"
+      ]
     }
   },
   "permission": {
@@ -238,7 +234,16 @@
       "kubectl * get secret *": "deny",
       "kubectl * get secret/*": "deny",
       "kubectl * get secrets": "deny",
-      "kubectl * get secrets *": "deny"
+      "kubectl * get secrets *": "deny",
+      "*/.ssh*": "deny",
+      "*/.aws*": "deny",
+      "*/.gnupg*": "deny",
+      "*/.kube/config*": "deny",
+      "*/.netrc*": "deny",
+      "*/.npmrc*": "deny",
+      "*/.claude/.credentials.json*": "deny",
+      "*/.config/dotfiles/env.local.sh*": "deny",
+      "*/.config/opencode/llm-api-key*": "deny"
     },
     "read": {
       "*": "allow",

@@ -161,3 +161,41 @@ guard_decision() {
   run grep -c '# <<< secret paths' "$COPY/config/copilot/hooks/agent-guard.sh"
   assert_output 1
 }
+
+# oc_bash_decision <command> — OpenCode's decision on one shell command: the
+# value of the last permission.bash rule it matches, `*` spanning any text
+# (the port of OpenCode's Wildcard.match: a pattern ending in ` *` also
+# matches the bare command).
+oc_bash_decision() {
+  jq -r --arg c "$1" '
+    def re: gsub("(?<m>[.+^${}()|\\[\\]\\\\])"; "\\\(.m)") | gsub("\\*"; ".*") | gsub("\\?"; ".")
+      | if endswith(" .*") then .[:-3] + "( .*)?" else . end | "^" + . + "$";
+    [.permission.bash | to_entries[] | select(. as $e | $c | test($e.key | re; "s"))] | last | .value // "unset"
+  ' "$COPY/config/opencode/opencode.json"
+}
+
+@test "OpenCode's shell denies a command naming a secret home path, in every spelling" {
+  GUARDRAILS_ROOT="$COPY" "$GEN" --write >/dev/null
+  local c
+  for c in 'cat ~/.config/dotfiles/env.local.sh' 'cat $HOME/.config/dotfiles/env.local.sh' \
+    'cat "$HOME/.config/dotfiles/env.local.sh"' 'head /home/u/.config/dotfiles/env.local.sh' \
+    'grep -r token ~/.ssh' 'cat /home/u/.ssh/id_work' 'cp ~/.aws/credentials /tmp/x' \
+    'tail ~/.kube/config' 'less ~/.netrc' 'cat ~/.claude/.credentials.json' \
+    'cat ~/.ssh/config'; do
+    assert_equal "$c → $(oc_bash_decision "$c")" "$c → deny"
+  done
+  # Not a secret path: the usual rules decide.
+  assert_equal "$(oc_bash_decision 'cat README.md')" allow
+  # The name patterns (.env, *.pem…) stay out of the shell rules: as globs they
+  # would deny `process.env` or `jq .key`. The read and edit tools keep them.
+  assert_equal "$(oc_bash_decision 'grep -rn process.env src')" allow
+}
+
+@test "the shell denies of the secret paths come last, once" {
+  GUARDRAILS_ROOT="$COPY" "$GEN" --write >/dev/null
+  GUARDRAILS_ROOT="$COPY" "$GEN" --write >/dev/null
+  run jq -r '.permission.bash | to_entries | map(select(.key == "*/.ssh*")) | length' "$COPY/config/opencode/opencode.json"
+  assert_output 1
+  run jq -r '.permission.bash | to_entries | last | "\(.key) \(.value)"' "$COPY/config/opencode/opencode.json"
+  assert_output '*/.config/opencode/llm-api-key* deny'
+}

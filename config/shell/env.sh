@@ -7,8 +7,8 @@
 # sourced here — doing both would source it twice.
 
 # OpenCode: load the untracked provider override when present. The tracked
-# ~/.config/opencode/opencode.json is only a placeholder; the real endpoint and
-# models live in opencode.local.json. A path, not a secret: safe to export.
+# ~/.config/opencode/opencode.json defaults to Anthropic; opencode.local.json
+# adds the machine's own providers. A path, not a secret: safe to export.
 if [ -f "$HOME/.config/opencode/opencode.local.json" ]; then
   export OPENCODE_CONFIG="$HOME/.config/opencode/opencode.local.json"
 fi

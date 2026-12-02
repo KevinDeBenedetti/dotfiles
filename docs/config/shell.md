@@ -18,15 +18,18 @@ Shell environment variables and utility functions sourced by `.zshrc`.
 Defines environment variables for optional integrations. Machine-specific values
 go in `~/.config/dotfiles/env.local.sh`, which is not tracked by git.
 
-| Variable          | Set when                                        | Purpose                                                                                  |
-| ----------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `OPENCODE_CONFIG` | `~/.config/opencode/opencode.local.json` exists | Loads the untracked OpenCode provider override on top of the placeholder `opencode.json` |
+| Variable          | Set when                                        | Purpose                                                                                          |
+| ----------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `OPENCODE_CONFIG` | `~/.config/opencode/opencode.local.json` exists | Loads the untracked OpenCode provider override on top of the tracked `opencode.json` (Anthropic) |
 
 ::: warning
 Do not export API keys or tokens from `env.local.sh`: every process started from
 the shell inherits them, AI agents included, which bypasses their file-level
 secret rules. Give each secret only to the tool that needs it (for example, VS
-Code prompts for the Context7 key, see [VS Code](./vscode.md)).
+Code prompts for the Context7 key, see [VS Code](./vscode.md)). OpenCode keeps
+its Anthropic key in its own store (`/connect`): an exported `ANTHROPIC_API_KEY`
+would also switch Claude Code to API billing, `claude -p` (used by `ai commit`)
+included.
 :::
 
 ## functions.sh
