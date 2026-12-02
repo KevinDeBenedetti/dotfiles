@@ -121,6 +121,10 @@ link_shared_configs() {
   mkdir -p "$HOME/.config/git"
   link_with_backup "$config_dir/git/ignore" "$HOME/.config/git/ignore"
 
+  # Ghostty terminal (XDG location, read on macOS and Linux)
+  mkdir -p "$HOME/.config/ghostty"
+  link_with_backup "$config_dir/ghostty/config.ghostty" "$HOME/.config/ghostty/config.ghostty"
+
   # SSH client config. The drop-in dir ~/.ssh/config.d/ holds ALL host-specific
   # entries (infra hosts with real IPs, internal servers) as LOCAL UNVERSIONED
   # files — nothing in there is tracked by the repo. We only create the empty

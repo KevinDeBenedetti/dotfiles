@@ -49,6 +49,10 @@ install_lite_setup() {
   # the dotfiles are linked); on a machine already linked, `git diff` the
   # linked config/git/.gitconfig afterwards.
   install_cask git-credential-manager
+
+  # Terminal: Ghostty and the Nerd Font its config (config/ghostty/) uses
+  install_cask ghostty
+  install_cask font-jetbrains-mono-nerd-font
 }
 
 install_additional_setup() {
