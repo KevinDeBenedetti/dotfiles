@@ -36,6 +36,13 @@ User-level Claude Code settings and the system-wide managed policy.
 > guard. It leaves every other rule as written; `tests/guardrails.bats` runs
 > `--check`, which fails when a file differs from the source.
 >
+> OpenCode's `read` / `edit` rules bind only its own tools, so each `~/` secret
+> path is also a shell deny on its suffix (`"*/.ssh*": "deny"`), last in
+> `permission.bash`: `cat ~/.ssh/id_work`, `$HOME/…` and the absolute path are
+> all refused, the `~/.ssh/config` exceptions too (one command may name both).
+> The name patterns (`.env`, `*.pem`, `*.key`) have no shell rule: as globs
+> they would refuse `grep process.env` or `jq .key`.
+>
 > To add a rule, edit the source, not the targets: a command goes in a group of
 > `commands.deny` or `commands.ask` (one group per reason: `words` for a whole
 > command, `withArgs` for a command with arguments, `prefixes` for a prefix),

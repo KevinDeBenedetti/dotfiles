@@ -284,6 +284,19 @@ setup() {
   assert_output "$home/.config/opencode/opencode.local.json"
 }
 
+@test "the tracked OpenCode config defaults to Anthropic, keyless, with no placeholder provider" {
+  local f="$CONFIG_DIR/opencode/opencode.json"
+  run jq -r '.model, .small_model' "$f"
+  assert_output $'anthropic/claude-sonnet-5-5\nanthropic/claude-haiku-5-5'
+  run jq -c '.provider | keys' "$f"
+  assert_output '["anthropic"]'
+  run jq -c '.provider.anthropic.whitelist | sort' "$f"
+  assert_output '["claude-haiku-5-5","claude-opus-5-5","claude-sonnet-5-5"]'
+  # The key comes from OpenCode's own store (/connect), never from this file.
+  run jq -r '[.. | objects | select(has("apiKey"))] | length' "$f"
+  assert_output 0
+}
+
 @test "VS Code commit message generation is pinned to Conventional Commits" {
   local s="$CONFIG_DIR/vscode/settings.json"
   run grep -q '"github.copilot.chat.commitMessageGeneration.instructions"' "$s"

@@ -210,8 +210,8 @@ link_shared_configs() {
 
   # opencode base config. Only the file is linked: ~/.config/opencode/ also holds
   # opencode's own node_modules/package.json, which must stay local. The tracked
-  # provider is a placeholder; the real endpoint/models live in an untracked
-  # override and the API key comes from $LLM_API_KEY (env.local.sh).
+  # provider is Anthropic, its key in OpenCode's own store (/connect); other
+  # providers live in the untracked override (OPENCODE_CONFIG, env.sh).
   if [ -f "$config_dir/opencode/opencode.json" ]; then
     mkdir -p "$HOME/.config/opencode"
     link_with_backup "$config_dir/opencode/opencode.json" "$HOME/.config/opencode/opencode.json"
