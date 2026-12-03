@@ -14,7 +14,12 @@
   "editor.wordWrap": "on",
   "editor.bracketPairColorization.enabled": true,
   "editor.tabSize": 2,
+  // A worktree is a full checkout: review it in its own window, not from the main one.
+  "files.watcherExclude": {
+    "**/.claude/worktrees/**": true
+  },
   "search.exclude": {
+    "**/.claude/worktrees/**": true,
     "**/.git": true,
     "**/.nuxt": true,
     "**/.pnpm": true,

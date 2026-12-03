@@ -154,7 +154,8 @@ guard_decision() {
   local p
   for p in /p/.env /p/.env.production /p/app.env /p/server.pem /p/tls.key file:///p/.env \
     /home/u/.aws/credentials /home/u/.gnupg/pubring.kbx /home/u/.netrc /home/u/.npmrc \
-    /home/u/.claude/.credentials.json /home/u/.config/opencode/llm-api-key; do
+    /home/u/.claude/.credentials.json /home/u/.config/opencode/llm-api-key \
+    /home/u/.local/share/opencode/auth.json; do
     # A read, a write under another key name, and a list of paths.
     assert_equal "$(guard_decision "$(jq -n --arg p "$p" '{tool_name: "read_file", tool_input: {filePath: $p}}')")" deny
     assert_equal "$(guard_decision "$(jq -n --arg p "$p" '{tool_name: "create_file", tool_input: {path: $p, content: "x"}}')")" deny

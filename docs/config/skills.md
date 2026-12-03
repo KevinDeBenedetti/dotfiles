@@ -120,6 +120,7 @@ The `writing-for-agents` skill holds the full method.
 | [`todo-md`](./todo-workflow.md)                   | English-only format of a project's `TODO.md`, used by `/next-task`         |
 | [`manual-steps`](./todo-workflow.md#manual-steps) | Guided chat through a `TODO.md`'s manual steps, run by `/next-task manual` |
 | [`debug-action`](#)                               | Find the cause of a failing GitHub Actions run before changing anything    |
+| [`worktree`](./worktrees.md)                      | Work in a linked worktree: base branch, env links, app, port, cleanup      |
 
 ### Model-invoked: engineering
 

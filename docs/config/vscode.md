@@ -48,6 +48,16 @@ Debian. Each extension listed in `extensions.json` is installed with
 | `git.addAICoAuthor`                      | `off`        |
 | `telemetry.telemetryLevel`               | `off`        |
 
+### Worktrees
+
+Each worktree under `.claude/worktrees/` is a full checkout, dependencies
+included. `files.watcherExclude` and `search.exclude` both list
+`**/.claude/worktrees/**`, so a window on the main checkout neither watches
+nor searches them. Several open worktrees would otherwise keep the file
+watcher busy, and every search hit would show up once per worktree. Open a
+worktree in its own window to review it: `wt code <name>` (see
+[Shell](./shell.md#wt)).
+
 ### Formatters
 
 | Language   | Formatter           |

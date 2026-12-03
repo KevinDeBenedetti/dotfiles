@@ -254,6 +254,12 @@ vscode_user_in_fake_home() {
   assert_symlink_to "$CONFIG_DIR/shell/env.sh" "$FAKE_HOME/.config/dotfiles/env.sh"
 }
 
+@test "link_shared_configs links the worktree env script where wt and the hook run it" {
+  run run_link_shared_configs
+  assert_success
+  assert_symlink_to "$CONFIG_DIR/shell/worktree-env.sh" "$FAKE_HOME/.config/dotfiles/worktree-env.sh"
+}
+
 @test "link_shared_configs links the ai-tools and ollama config directories" {
   run run_link_shared_configs
   assert_success

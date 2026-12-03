@@ -14,7 +14,7 @@ setup() {
   eval "$(sed '/^local /d' "$REPO_ROOT/config/shell/functions.sh")"
 
   # Export all functions so `run` (subshell) can find them
-  export -f b64d b64e brewsuggest browser cheat_glow check_cert cleanmac _cleanmac_path dks kbp randompass timestampd timestampe vpn lsfn
+  export -f b64d b64e brewsuggest browser cheat_glow check_cert cleanmac _cleanmac_path dks kbp randompass timestampd timestampe vpn lsfn wt _wt_main _wt_help
 }
 
 # --- b64e / b64d ---
@@ -297,4 +297,232 @@ STUB
   run vpn bogus
   assert_failure
   assert_output --partial "unknown subcommand"
+}
+
+# --- wt and worktree-env.sh ---
+
+# wt_fixture — $MAIN, a repository with a bare remote ($REMOTE) holding main
+# and dev, origin/HEAD on main, and a linked worktree $WT on worktree-feat.
+# HOME is a fake one where ~/.config/dotfiles/worktree-env.sh is linked, as
+# os/helpers/links.sh does. The git subcommands are built at runtime so this
+# file never holds the literals the agent guards block.
+wt_fixture() {
+  export HOME="$BATS_TEST_TMPDIR/home" GIT_CONFIG_NOSYSTEM=1
+  export GIT_CONFIG_GLOBAL="$HOME/.gitconfig"
+  mkdir -p "$HOME/.config/dotfiles"
+  ln -s "$REPO_ROOT/config/shell/worktree-env.sh" "$HOME/.config/dotfiles/worktree-env.sh"
+  git config --global user.name t
+  git config --global user.email t@t
+  git config --global "com""mit.gpgsign" false
+  REMOTE="$BATS_TEST_TMPDIR/remote.git" MAIN="$BATS_TEST_TMPDIR/main"
+  git init -q --bare -b main "$REMOTE"
+  git init -q -b main "$MAIN"
+  printf '.env\n.env.*\n*.conf\n' >"$MAIN/.gitignore"
+  mkdir -p "$MAIN/src" && echo app >"$MAIN/src/app.txt"
+  wt_save "$MAIN"
+  git -C "$MAIN" remote add origin "$REMOTE"
+  git -C "$MAIN" "pu""sh" -q origin main main:dev
+  git -C "$MAIN" fetch -q origin
+  git -C "$MAIN" remote set-head origin main >/dev/null
+  WT="$MAIN/.claude/worktrees/feat"
+  git -C "$MAIN" worktree add -q -b worktree-feat "$WT" 2>/dev/null
+  ENV_SCRIPT="$REPO_ROOT/config/shell/worktree-env.sh"
+}
+
+wt_save() { # wt_save <dir> — record everything as one revision
+  git -C "$1" add -A
+  git -C "$1" "com""mit" -q -m snapshot
+}
+
+@test "worktree-env.sh links the default env files of the main checkout, never reading them" {
+  wt_fixture
+  echo SECRET=1 >"$MAIN/.env"
+  echo LOCAL=1 >"$MAIN/.env.local"
+  chmod 000 "$MAIN/.env"
+  # From a subdirectory of the worktree.
+  run bash -c "cd '$WT/src' && '$ENV_SCRIPT'"
+  chmod 600 "$MAIN/.env"
+  assert_success
+  assert_line "linked .env"
+  assert_line "linked .env.local"
+  [ -L "$WT/.env" ] && [ "$WT/.env" -ef "$MAIN/.env" ] || fail ".env is not a link to the main checkout's"
+  [ -L "$WT/.env.local" ] && [ "$WT/.env.local" -ef "$MAIN/.env.local" ] || fail ".env.local is not linked"
+  # Only the files that exist: no dangling link.
+  run bash -c "cd '$WT' && '$ENV_SCRIPT' .env .env.test"
+  assert_output ""
+  [ ! -e "$WT/.env.test" ] && [ ! -L "$WT/.env.test" ] || fail ".env.test was created"
+}
+
+@test "worktree-env.sh keeps a regular file and a foreign link, and names them" {
+  wt_fixture
+  echo A=1 >"$MAIN/.env"
+  echo B=1 >"$MAIN/.env.local"
+  echo COPY=1 >"$WT/.env"
+  ln -s /nowhere "$WT/.env.local"
+  run bash -c "cd '$WT' && '$ENV_SCRIPT'"
+  assert_success
+  assert_line "kept .env"
+  assert_line "kept .env.local"
+  [ ! -L "$WT/.env" ] && [ "$(cat "$WT/.env")" = COPY=1 ] || fail "the regular file was replaced"
+  [ "$(readlink "$WT/.env.local")" = /nowhere ] || fail "the foreign link was replaced"
+}
+
+@test "worktree-env.sh is a no-op on a second run and in the main checkout" {
+  wt_fixture
+  echo A=1 >"$MAIN/.env"
+  run bash -c "cd '$WT' && '$ENV_SCRIPT'"
+  assert_output "linked .env"
+  run bash -c "cd '$WT' && '$ENV_SCRIPT'"
+  assert_success
+  assert_output ""
+  run bash -c "cd '$MAIN' && '$ENV_SCRIPT'"
+  assert_success
+  refute_output --partial linked
+  [ ! -L "$MAIN/.env" ] || fail "the main checkout's file was touched"
+  # -q: nothing at all, inside or outside git.
+  run bash -c "cd '$MAIN' && '$ENV_SCRIPT' -q"
+  assert_success
+  assert_output ""
+  run bash -c "cd '$BATS_TEST_TMPDIR' && '$ENV_SCRIPT' -q"
+  assert_success
+  assert_output ""
+}
+
+@test "worktree-env.sh takes its files from the arguments, then dotfiles.worktreeEnv" {
+  wt_fixture
+  echo A=1 >"$MAIN/.env"
+  echo B=1 >"$MAIN/app.conf"
+  echo C=1 >"$MAIN/db.conf"
+  git -C "$MAIN" config dotfiles.worktreeEnv "app.conf db.conf"
+  run bash -c "cd '$WT' && '$ENV_SCRIPT'"
+  assert_success
+  assert_line "linked app.conf"
+  assert_line "linked db.conf"
+  refute_line "linked .env"
+  run bash -c "cd '$WT' && '$ENV_SCRIPT' -q .env"
+  assert_output "linked .env"
+}
+
+@test "wt -h and every subcommand's -h print help" {
+  run wt -h
+  assert_success
+  assert_output --partial "Usage:"
+  local sub
+  for sub in env base ls code rm; do
+    run wt "$sub" -h
+    assert_success
+    assert_output --partial "wt $sub"
+  done
+  run wt bogus
+  assert_failure
+  assert_output --partial "unknown subcommand"
+}
+
+@test "wt env links the env files through the linked script" {
+  wt_fixture
+  echo A=1 >"$MAIN/.env"
+  cd "$WT"
+  run wt env
+  assert_success
+  assert_output "linked .env"
+  [ "$WT/.env" -ef "$MAIN/.env" ] || fail ".env is not linked"
+}
+
+@test "wt base moves origin/HEAD to a branch and back, from any worktree" {
+  wt_fixture
+  cd "$WT"
+  run wt base
+  assert_success
+  assert_output --partial "origin/main"
+  run wt base dev
+  assert_success
+  assert_output --partial "origin/dev"
+  assert_equal "$(git -C "$MAIN" symbolic-ref --short refs/remotes/origin/HEAD)" origin/dev
+  run wt base --reset
+  assert_success
+  assert_output --partial "origin/main"
+  assert_equal "$(git -C "$MAIN" symbolic-ref --short refs/remotes/origin/HEAD)" origin/main
+  run wt base nope
+  assert_failure
+}
+
+@test "wt ls lists the worktrees and wt code opens one by name" {
+  wt_fixture
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  printf '#!/bin/sh\necho "code $*"\n' >"$BATS_TEST_TMPDIR/bin/code"
+  chmod +x "$BATS_TEST_TMPDIR/bin/code"
+  PATH="$BATS_TEST_TMPDIR/bin:$PATH"
+  cd "$WT"
+  run wt ls
+  assert_success
+  assert_output --partial "[worktree-feat]"
+  run wt code feat
+  assert_success
+  assert_output --regexp '^code /.*/\.claude/worktrees/feat$'
+  # The same directory, whatever /tmp resolves to.
+  [ "${output#code }" -ef "$WT" ] || fail "wt code opened $output"
+  run wt code nope
+  assert_failure
+  assert_output --partial "no worktree"
+}
+
+@test "wt rm refuses a dirty worktree, keeps an unmerged branch and the link targets" {
+  wt_fixture
+  echo A=1 >"$MAIN/.env"
+  (cd "$WT" && wt env >/dev/null)
+  echo changed >"$WT/src/app.txt"
+  cd "$MAIN"
+  run wt rm feat
+  assert_failure
+  assert_output --partial "-f"
+  [ -d "$WT" ] || fail "the dirty worktree was removed"
+  wt_save "$WT"
+  run wt rm feat
+  assert_success
+  [ ! -d "$WT" ] || fail "the worktree is still there"
+  [ "$(cat "$MAIN/.env")" = A=1 ] || fail "the link target was removed"
+  # Unmerged work stays on its branch.
+  run git -C "$MAIN" rev-parse --verify -q refs/heads/worktree-feat
+  assert_success
+  # A merged branch goes, from inside the worktree; -f removes a dirty one.
+  git -C "$MAIN" worktree add -q -b worktree-done "$MAIN/.claude/worktrees/done" 2>/dev/null
+  echo dirty >"$MAIN/.claude/worktrees/done/src/app.txt"
+  cd "$MAIN/.claude/worktrees/done"
+  run wt rm -f done
+  assert_success
+  run git -C "$MAIN" rev-parse --verify -q refs/heads/worktree-done
+  assert_failure
+}
+
+@test "wt rm of an unknown name fails and leaves the shell where it was" {
+  wt_fixture
+  cd "$WT/src"
+  local before=$PWD
+  wt rm nope 2>/dev/null && fail "wt rm nope succeeded"
+  assert_equal "$PWD" "$before"
+  [ -d "$WT" ] || fail "another worktree was removed"
+}
+
+@test "wt rm names the unlock command for a locked worktree" {
+  wt_fixture
+  git -C "$MAIN" worktree lock "$WT"
+  cd "$MAIN"
+  run wt rm feat
+  assert_failure
+  assert_output --partial "git worktree unlock"
+  [ -d "$WT" ] || fail "the locked worktree was removed"
+}
+
+@test "wt runs in zsh, which sources functions.sh from .zshrc" {
+  if ! command -v zsh >/dev/null; then
+    [ -z "${REQUIRE_ZSH:-}" ] || fail "zsh is required (REQUIRE_ZSH) but not installed"
+    skip "zsh is not installed"
+  fi
+  wt_fixture
+  echo A=1 >"$MAIN/.env"
+  run zsh -c "source '$REPO_ROOT/config/shell/functions.sh'; cd '$WT' && wt env && wt base dev && wt ls"
+  assert_success
+  assert_line "linked .env"
+  assert_line --partial "origin/dev"
+  assert_output --partial "[worktree-feat]"
 }

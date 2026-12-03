@@ -197,6 +197,26 @@ error: failed to push some refs</bash-stderr>"
   assert_output --partial '`kdb/add-dark-theme-0f9e8d`'
 }
 
+@test "router: a CLI worktree session on its worktree-<name> branch is told to rename it, until pushed" {
+  local b=worktree-dark-theme
+  git -C "$REPO" symbolic-ref HEAD "refs/heads/$b"
+  run prompt "add a dark theme to the settings page"
+  assert_output --partial 'Session branch (dotfiles hook)'
+  assert_output --partial "\`$b\`"
+  assert_output --partial 'claude --worktree'
+  assert_output --partial 'git branch -m'
+  refute_output --partial 'the app generated'
+  # Pushed: the name stays.
+  git -C "$REPO" config "branch.$b.remote" origin
+  git -C "$REPO" config "branch.$b.merge" "refs/heads/$b"
+  run prompt "add a dark theme to the settings page"
+  refute_output --partial 'git branch -m'
+  # Renamed after the work: no note.
+  git -C "$REPO" symbolic-ref HEAD refs/heads/feat/dark-theme
+  run prompt "add a dark theme to the settings page"
+  refute_output --partial 'git branch -m'
+}
+
 @test "router: no rename for a branch named by hand, a pushed one, app events or when switched off" {
   local b
   for b in feat/12-dark-theme claude/fix-login claude/fix-login-A1B2C3 main; do
