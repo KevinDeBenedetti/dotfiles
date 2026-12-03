@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.0](https://github.com/KevinDeBenedetti/dotfiles/compare/v0.23.0...v0.24.0) (2026-12-03)
+
+
+### Features
+
+* add the worktree workflow with wt, linked env files, a skill and docs ([5bc64bb](https://github.com/KevinDeBenedetti/dotfiles/commit/5bc64bbdf2284f9a90fbcb890f513af58b7f3f90)), closes [#188](https://github.com/KevinDeBenedetti/dotfiles/issues/188) [#198](https://github.com/KevinDeBenedetti/dotfiles/issues/198) [#199](https://github.com/KevinDeBenedetti/dotfiles/issues/199) [#200](https://github.com/KevinDeBenedetti/dotfiles/issues/200) [#201](https://github.com/KevinDeBenedetti/dotfiles/issues/201) [#202](https://github.com/KevinDeBenedetti/dotfiles/issues/202) [#203](https://github.com/KevinDeBenedetti/dotfiles/issues/203) [#204](https://github.com/KevinDeBenedetti/dotfiles/issues/204)
+
 ## [0.23.0](https://github.com/KevinDeBenedetti/dotfiles/compare/v0.22.0...v0.23.0) (2026-12-03)
 
 
