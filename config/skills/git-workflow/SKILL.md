@@ -13,7 +13,7 @@ block, `!<command>` in the Claude Code CLI — or from any terminal.
 | Yours                                                                   | The owner's                                |
 | ----------------------------------------------------------------------- | ------------------------------------------ |
 | read-only git and `gh` (`status`, `log`, `diff`, `fetch`, `pr view`)    | `git checkout -b`, `git add`, `git commit` |
-| `git branch -m` on the app's unpushed session branch (below)            |                                            |
+| `git branch -m` on the unpushed session branch (below)                  |                                            |
 | writing the body files (below), resolving conflicts in the working tree | `git push`, `git rebase`                   |
 | `gh pr edit` on the open pull request of the current branch             | `gh pr create`                             |
 
@@ -76,9 +76,10 @@ git checkout -b fix/42-retry-uploads
 
 ## Session branch
 
-A branch the Claude desktop app generated for the session,
-`<prefix>/<words>-<6 hex>` (`claude/fix-login-redirect-a1b2c3`), with no
-upstream yet, is yours to rename after the work, before the first change:
+A branch generated for the session — by the Claude desktop app,
+`<prefix>/<words>-<6 hex>` (`claude/fix-login-redirect-a1b2c3`), or by
+`claude --worktree <name>`, `worktree-<name>` — with no upstream yet, is
+yours to rename after the work, before the first change:
 `git branch -m <type>/<slug>`, so no `claude/` prefix ever reaches the
 remote. Read [session-branch.md](./session-branch.md)
 first: how to tell such a branch, and the rename that fails on a read-only

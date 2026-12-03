@@ -43,7 +43,7 @@ is_sensitive_path() {
   esac
   case "$p" in
     *.ssh/*.pub | *.ssh/config | *.ssh/config.d | *.ssh/config.d/* | *.ssh/known_hosts) return 1 ;;
-    *.ssh | *.ssh/* | *.aws | *.aws/* | *.gnupg | *.gnupg/* | *.kube/config | *.netrc | *.npmrc | *.claude/.credentials.json | *.config/dotfiles/env.local.sh | *.config/opencode/llm-api-key) return 0 ;;
+    *.ssh | *.ssh/* | *.aws | *.aws/* | *.gnupg | *.gnupg/* | *.kube/config | *.netrc | *.npmrc | *.claude/.credentials.json | *.config/dotfiles/env.local.sh | *.config/opencode/llm-api-key | *.local/share/opencode | *.local/share/opencode/*) return 0 ;;
   esac
   # <<< secret paths
   return 1

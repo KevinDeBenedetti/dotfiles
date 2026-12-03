@@ -185,7 +185,8 @@ Changes made in the working copy go live only after review, commit and
 | `Stop`             | `docs-sync-check.sh` | Code changed but neither `docs/` nor `README.md` did → asks for the `docs-hub` / `readme` skills, once per turn    |
 | `Stop`             | `next-steps.sh`      | Shows the next steps (branch, re-stage, commit, push, `/pr`, blocked or next task, triage) and `🖐 Manual` steps    |
 | `SessionStart`     | `skill-context.sh`   | Tells Claude when to load the engineering skills unasked, and to branch off a shared branch first                  |
-| `UserPromptSubmit` | `skill-router.sh`    | Names the skills a prompt matches (at most two); the next git step after yours; renames the app's session branch  |
+| `SessionStart`     | `worktree-env.sh`    | In a linked worktree, links the main checkout's env files (`wt env`) and names them to Claude                      |
+| `UserPromptSubmit` | `skill-router.sh`    | Names the skills a prompt matches (at most two); the next git step after yours; renames the session's branch      |
 
 The `git commit` / `git push` and `kubectl … get secret(s)` hooks are also in
 `managed-settings.json`. These regex hooks catch mistakes, not a determined
@@ -246,12 +247,29 @@ session or the prompt; neither blocks anything. They need no plugin, and
   `git commit` or `git push` that went through gets its next step (the branch
   command for a commit on a shared branch, else the push, then the pull
   request's title and description). While the session sits on the branch the
-  desktop app generated (`claude/<words>-<6 hex>`, not pushed), every prompt
-  but those reports also asks Claude to rename it after the work with
+  desktop app generated (`claude/<words>-<6 hex>`) or the one
+  `claude --worktree <name>` created (`worktree-<name>`), not pushed, every
+  prompt but those reports also asks Claude to rename it after the work with
   `git branch -m <type>/<slug>`; `DOTFILES_SESSION_BRANCH_PREFIX` matches the
   app's branch prefix setting (default `claude`).
 
 `DOTFILES_SKILL_ROUTER=off` in the `env` block silences both.
+
+#### Worktree env hook
+
+A `claude --worktree <name>` session starts in a fresh checkout without the
+main checkout's gitignored env files, and Claude cannot link them itself: the
+sandbox denies writing `**/.env` and `**/.env.*`, and a link is a write at
+that path. `worktree-env.sh` runs at session start, outside the sandbox. When
+the session's directory is inside a linked worktree, it runs
+`~/.config/dotfiles/worktree-env.sh -q`, the script behind `wt env` (see
+[Shell](./shell.md#wt)). It then returns one line of `additionalContext`
+naming the files it linked and, when the session starts, those it kept: a
+regular file or another link already there. It says nothing in the main
+checkout, outside git, when the script is missing, or when nothing new was
+linked on resume, after `/clear` or after a compaction. It never reads a file's content and always
+exits 0. `tests/worktree-env-hook.bats` covers it. The whole workflow is in
+[Worktrees](./worktrees.md).
 
 ### Plugins
 

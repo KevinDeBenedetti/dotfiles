@@ -460,7 +460,8 @@
       "*/.npmrc*": "deny",
       "*/.claude/.credentials.json*": "deny",
       "*/.config/dotfiles/env.local.sh*": "deny",
-      "*/.config/opencode/llm-api-key*": "deny"
+      "*/.config/opencode/llm-api-key*": "deny",
+      "*/.local/share/opencode*": "deny"
     },
     "read": {
       "*": "allow",
@@ -477,6 +478,7 @@
       "~/.claude/.credentials.json": "deny",
       "~/.config/dotfiles/env.local.sh": "deny",
       "~/.config/opencode/llm-api-key": "deny",
+      "~/.local/share/opencode/**": "deny",
       "*.env.example": "allow",
       "~/.ssh/*.pub": "allow",
       "~/.ssh/config": "allow",
@@ -499,6 +501,7 @@
       "~/.claude/.credentials.json": "deny",
       "~/.config/dotfiles/env.local.sh": "deny",
       "~/.config/opencode/llm-api-key": "deny",
+      "~/.local/share/opencode/**": "deny",
       "*.env.example": "allow"
     }
   },

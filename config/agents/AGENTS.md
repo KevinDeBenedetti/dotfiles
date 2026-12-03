@@ -42,5 +42,6 @@ agent (Claude Code, OpenCode, VS Code Copilot). A project's own `AGENTS.md` /
 Personal skills are installed for every tool. Load the matching skill before
 the work it covers instead of improvising: `diagnosing-bugs` before fixing
 something broken, `tdd` where the project has tests, `code-review` before a
-hand-over, `grilling` when a request leaves decisions open. A denied command
-is a guardrail: hand the command to the owner rather than working around it.
+hand-over, `grilling` when a request leaves decisions open, `worktree` when
+the session runs in a linked worktree. A denied command is a guardrail: hand
+the command to the owner rather than working around it.

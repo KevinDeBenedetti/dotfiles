@@ -16,9 +16,10 @@
 # (push, then the pull request's title and description).
 #
 # A session the Claude desktop app opened in a worktree sits on a generated
-# branch, `<prefix>/<words>-<6 hex>`. While it has that name and no upstream,
-# every prompt also asks Claude to rename it after the work, `<type>/<slug>`
-# (git-workflow skill, "Session branch").
+# branch, `<prefix>/<words>-<6 hex>`; one `claude --worktree <name>` opened, on
+# `worktree-<name>`. While it has that name and no upstream, every prompt also
+# asks Claude to rename it after the work, `<type>/<slug>` (git-workflow
+# skill, "Session branch").
 #
 #   DOTFILES_SKILL_ROUTER          on (default); off: never hint.
 #   DOTFILES_SESSION_BRANCH_PREFIX the app's branch prefix setting (default
@@ -74,13 +75,18 @@ case $trimmed in
     | '<side-sessions-event'* | '<ci-monitor-event'*) exit 0 ;;
 esac
 
-# The app's generated session branch, not pushed yet: rename it after the work.
+# The session's generated branch, not pushed yet: rename it after the work.
 session_note=""
 branch=$(git -C "$dir" branch --show-current 2>/dev/null)
 prefix=${DOTFILES_SESSION_BRANCH_PREFIX:-claude}
-if grep -qxE "${prefix//./\\.}/[a-z0-9]+(-[a-z0-9]+)*-[0-9a-f]{6}" <<<"$branch" \
-  && [ -z "$(git -C "$dir" config "branch.$branch.merge" 2>/dev/null)" ]; then
-  session_note="Session branch (dotfiles hook): \`$branch\` is the name the app generated for this session. As soon as you know what the work is, rename it after the work yourself — \`git branch -m <type>/<slug>\` (\`git-workflow\` skill, \"Session branch\")."
+origin=""
+if grep -qxE "${prefix//./\\.}/[a-z0-9]+(-[a-z0-9]+)*-[0-9a-f]{6}" <<<"$branch"; then
+  origin="the name the app generated for this session"
+elif grep -qxE 'worktree-.+' <<<"$branch"; then
+  origin="the name \`claude --worktree\` gave this session"
+fi
+if [ -n "$origin" ] && [ -z "$(git -C "$dir" config "branch.$branch.merge" 2>/dev/null)" ]; then
+  session_note="Session branch (dotfiles hook): \`$branch\` is $origin. As soon as you know what the work is, rename it after the work yourself — \`git branch -m <type>/<slug>\` (\`git-workflow\` skill, \"Session branch\")."
 fi
 
 # finish [context] — print the session note and the context, if any, and stop.

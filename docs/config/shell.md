@@ -8,10 +8,11 @@ Shell environment variables and utility functions sourced by `.zshrc`.
 
 ## Location
 
-| File                        | Symlinked to                      | Description           |
-| --------------------------- | --------------------------------- | --------------------- |
-| `config/shell/env.sh`       | `~/.config/dotfiles/env.sh`       | Environment variables |
-| `config/shell/functions.sh` | `~/.config/dotfiles/functions.sh` | Utility functions     |
+| File                           | Symlinked to                         | Description                                          |
+| ------------------------------ | ------------------------------------ | ---------------------------------------------------- |
+| `config/shell/env.sh`          | `~/.config/dotfiles/env.sh`          | Environment variables                                |
+| `config/shell/functions.sh`    | `~/.config/dotfiles/functions.sh`    | Utility functions                                    |
+| `config/shell/worktree-env.sh` | `~/.config/dotfiles/worktree-env.sh` | Links env files into a worktree (`wt env`, the hook) |
 
 ## env.sh
 
@@ -177,3 +178,36 @@ vpn down <tunnel>     # bring a tunnel down (sudo wg-quick down)
 vpn status [tunnel]   # show active tunnels (sudo wg show)
 vpn list              # list available tunnel configs
 ```
+
+#### `wt`
+
+Manage the worktrees of the current repository, from its main checkout or any
+of its worktrees. `claude --worktree <name>` creates them under
+`.claude/worktrees/<name>/`, on a `worktree-<name>` branch, from `origin/HEAD`.
+
+```sh
+wt env [<file>...]   # link the main checkout's env files into this worktree
+wt base [<branch>]   # show, or set, the branch new worktrees start from
+wt base --reset      # point origin/HEAD back at the remote's default branch
+wt ls                # list the worktrees (git worktree list)
+wt code <name>       # open .claude/worktrees/<name> in VS Code
+wt rm [-f] <name>    # remove a worktree, then its branch if merged
+```
+
+`wt env` runs `~/.config/dotfiles/worktree-env.sh`, which links each env file
+of the main checkout's root into the worktree's root. The files are the ones
+given, else `git config dotfiles.worktreeEnv` (space-separated, set per
+repository and never versioned), else `.env .env.local`, and only those that
+exist. A regular file already there, such as a `.worktreeinclude` copy, is
+kept and named on every run, never overwritten. A file already linked is
+skipped silently, and a run in the main checkout does nothing. The files
+themselves are never read.
+
+`wt base dev` fetches `dev` and runs `git remote set-head origin dev`, so a
+repository whose work starts from `dev` gets new worktrees from it
+(`worktree.baseRef` takes no branch name). `wt rm` refuses a worktree with
+changes unless given `-f`, names the `git worktree unlock` command for a locked
+one, and deletes its `worktree-<name>` branch with `git branch -d` only, so
+unmerged work stays. The links go with the worktree; their targets stay in the
+main checkout.
+See [Worktrees](./worktrees.md) for the workflow around it.

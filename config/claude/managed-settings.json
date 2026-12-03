@@ -46,6 +46,8 @@
       "Edit(~/.config/dotfiles/env.local.sh)",
       "Read(~/.config/opencode/llm-api-key)",
       "Edit(~/.config/opencode/llm-api-key)",
+      "Read(~/.local/share/opencode/**)",
+      "Edit(~/.local/share/opencode/**)",
       "Bash(rtk git commit)",
       "Bash(rtk git commit *)",
       "Bash(rtk git push)",
@@ -101,7 +103,8 @@
         "~/.npmrc",
         "~/.claude/.credentials.json",
         "~/.config/dotfiles/env.local.sh",
-        "~/.config/opencode/llm-api-key"
+        "~/.config/opencode/llm-api-key",
+        "~/.local/share/opencode/**"
       ],
       "allowRead": [
         "/**/.env.example",
@@ -124,7 +127,8 @@
         "~/.npmrc",
         "~/.claude/.credentials.json",
         "~/.config/dotfiles/env.local.sh",
-        "~/.config/opencode/llm-api-key"
+        "~/.config/opencode/llm-api-key",
+        "~/.local/share/opencode/**"
       ]
     }
   },

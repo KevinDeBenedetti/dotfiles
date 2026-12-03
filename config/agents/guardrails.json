@@ -84,7 +84,8 @@
       "~/.npmrc",
       "~/.claude/.credentials.json",
       "~/.config/dotfiles/env.local.sh",
-      "~/.config/opencode/llm-api-key"
+      "~/.config/opencode/llm-api-key",
+      "~/.local/share/opencode/**"
     ],
     "allow": [
       "**/.env.example",

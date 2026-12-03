@@ -22,6 +22,7 @@ Global Git configuration symlinked to `~/.gitconfig`.
 | -------------------------------- | -------------------------------------------------------- |
 | `**/.claude/settings.local.json` | Claude Code per-project local overrides, never committed |
 | `**/.claude/.cc-writes/`         | Claude Code internal state, never committed              |
+| `**/.claude/worktrees/`          | Checkouts made by `claude --worktree`, never committed   |
 
 ## Key settings
 

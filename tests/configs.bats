@@ -36,6 +36,11 @@ setup() {
   assert_file_exists "$CONFIG_DIR/shell/functions.sh"
 }
 
+@test "config/shell/worktree-env.sh exists and is executable" {
+  # Run, not sourced: by wt env and by the worktree-env.sh SessionStart hook.
+  assert_file_executable "$CONFIG_DIR/shell/worktree-env.sh"
+}
+
 @test "the configs links.sh links, and no other test names, exist" {
   local f
   for f in copilot/hooks/agent-guard.json copilot/hooks/rtk-rewrite.json \
@@ -65,6 +70,11 @@ setup() {
 
 @test "git global ignore covers claude settings.local.json" {
   run grep -q 'settings.local.json' "$CONFIG_DIR/git/ignore"
+  assert_success
+}
+
+@test "git global ignore covers claude worktrees" {
+  run grep -qxF '**/.claude/worktrees/' "$CONFIG_DIR/git/ignore"
   assert_success
 }
 
@@ -348,6 +358,16 @@ setup() {
   assert_file_executable "$CONFIG_DIR/claude/hooks/skill-router.sh"
 }
 
+@test "claude worktree env hook is wired at SessionStart" {
+  local s="$CONFIG_DIR/claude/settings.json"
+  run jq -r '[.hooks.SessionStart[].hooks[] | select(.command | contains(".claude/hooks/worktree-env.sh"))] | length' "$s"
+  assert_output "1"
+  # Synchronous, so the links exist before Claude starts the app.
+  run jq -r '[.hooks.SessionStart[].hooks[] | select(.command | contains("worktree-env.sh")) | .async // false] | any' "$s"
+  assert_output "false"
+  assert_file_executable "$CONFIG_DIR/claude/hooks/worktree-env.sh"
+}
+
 @test "every top-level script under scripts/ is used or documented somewhere" {
   # scripts/install.sh and scripts/packages.sh sat unused for months and kept
   # an unpinned Homebrew install alive (removed 2026-11-18).
@@ -498,6 +518,15 @@ setup() {
 @test "the ECC plugin is not enabled or declared" {
   run jq -e '(.enabledPlugins // {} | has("ecc@ecc")) or (.extraKnownMarketplaces // {} | has("ecc"))' "$CONFIG_DIR/claude/settings.json"
   assert_failure
+}
+
+@test "VS Code neither watches nor searches Claude Code worktrees" {
+  local s="$CONFIG_DIR/vscode/settings.json" k
+  # Each worktree is a full checkout: watching it costs CPU, searching it doubles every hit.
+  for k in files.watcherExclude search.exclude; do
+    run awk -v k="\"$k\": {" 'index($0, k) { in_block = 1; next } in_block && /^  }/ { exit } in_block' "$s"
+    assert_line --regexp '^    "\*\*/\.claude/worktrees/\*\*": true,?$'
+  done
 }
 
 @test "VS Code settings survive an unresolved shell env: \${userHome} paths, longer timeout" {

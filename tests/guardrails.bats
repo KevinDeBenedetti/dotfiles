@@ -77,7 +77,8 @@ setup() {
   local p
   for p in /p/.env /p/.env.production /p/app.env /p/tls.pem /p/tls.key /home/u/.ssh/id_work \
     /home/u/.aws/credentials /home/u/.gnupg/pubring.kbx /home/u/.netrc /home/u/.npmrc \
-    /home/u/.kube/config /home/u/.claude/.credentials.json /home/u/.config/opencode/llm-api-key; do
+    /home/u/.kube/config /home/u/.claude/.credentials.json /home/u/.config/opencode/llm-api-key \
+    /home/u/.local/share/opencode/auth.json; do
     is_sensitive_path "$p" || fail "$p is not denied"
   done
   for p in /p/.env.example /home/u/.ssh/id_work.pub /home/u/.ssh/config /home/u/.ssh/config.d/infra.conf \
@@ -197,5 +198,5 @@ oc_bash_decision() {
   run jq -r '.permission.bash | to_entries | map(select(.key == "*/.ssh*")) | length' "$COPY/config/opencode/opencode.json"
   assert_output 1
   run jq -r '.permission.bash | to_entries | last | "\(.key) \(.value)"' "$COPY/config/opencode/opencode.json"
-  assert_output '*/.config/opencode/llm-api-key* deny'
+  assert_output '*/.local/share/opencode* deny'
 }

@@ -45,7 +45,7 @@ tools by `os/helpers/links.sh`. Use them instead of improvising.
 **Model-invoked** (load the one that matches the work):
 
 - owner's conventions: `commit-types`, `git-workflow`, `readme`, `docs-hub`,
-  `todo-md`, `manual-steps`, `debug-action`;
+  `todo-md`, `manual-steps`, `debug-action`, `worktree`;
 - engineering, adapted from mattpocock/skills (`config/skills/NOTICE.md`):
   `diagnosing-bugs`, `tdd`, `code-review`, `grilling`, `codebase-design`,
   `domain-modeling`, `prototype`, `research`, `writing-for-agents`.
