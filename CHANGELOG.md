@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.23.0](https://github.com/KevinDeBenedetti/dotfiles/compare/v0.22.0...v0.23.0) (2026-12-03)
+
+
+### Features
+
+* default OpenCode to Anthropic and deny secret home paths in its shell ([2fdb743](https://github.com/KevinDeBenedetti/dotfiles/commit/2fdb743eb199417f9c65be127ace058c39fecca6)), closes [#187](https://github.com/KevinDeBenedetti/dotfiles/issues/187) [#189](https://github.com/KevinDeBenedetti/dotfiles/issues/189)
+* **ghostty:** add the Ghostty terminal config with its font and theme ([1a00d87](https://github.com/KevinDeBenedetti/dotfiles/commit/1a00d87db3e6ff84a25da09481834224e836559a))
+* **hooks:** rewrite agent shell commands through rtk in every tool ([27860f5](https://github.com/KevinDeBenedetti/dotfiles/commit/27860f5d93320af1f6265b503b6acbcc3da645e9))
+
 ## [0.22.0](https://github.com/KevinDeBenedetti/dotfiles/compare/v0.21.0...v0.22.0) (2026-12-01)
 
 
