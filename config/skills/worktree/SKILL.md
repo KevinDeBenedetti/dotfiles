@@ -54,8 +54,19 @@ removes it and runs `wt env`.
 
 ## Run the app
 
-- Install the dependencies in the worktree (`node_modules`, `.venv`, … are
-  per checkout), with the project's own install command.
+Install the dependencies in the worktree (`node_modules`, `.venv`, … are per
+checkout), with the project's own install command. Then find which of two
+setups the project has: search its docs and `Makefile` for "worktree".
+
+**Its own stack per worktree**, when the project documents one (portfolio-next:
+`make dev`, `docs/getting-started.md` "Git worktrees"): follow its docs, which
+replace the points below. Its tooling writes the worktree's own values (ports,
+URLs) into a file of the worktree (`.env.worktree` there), never into a linked
+env file; the worktree's data is its own, so a migration or a reset needs no
+go-ahead.
+
+**The main checkout's stack**, otherwise:
+
 - Run the app from the worktree, on the main checkout's services: its
   databases and containers are already up, and the env files point to them.
   Start no second stack.
@@ -71,4 +82,6 @@ When the work is committed and pushed, the owner removes the worktree:
 `wt rm <name>` from any checkout of the repository. It refuses a worktree
 with changes (`-f` forces) and keeps a branch that is not merged. Claude Code
 offers the same removal at exit. Either way every gitignored file of the
-worktree is deleted: nothing worth keeping lives only there.
+worktree is deleted: nothing worth keeping lives only there. A worktree with
+its own stack keeps its containers and volumes past that: hand the owner the
+project's teardown first (portfolio-next: `make nuke`, in the worktree).
