@@ -806,18 +806,25 @@ setup() {
   assert_output false
 }
 
-@test "renovate groups the prek hooks and the proto toolchain, and leaves the checksum-pinned tools alone" {
+@test "renovate leaves the prek hooks and the proto toolchain to the preset's weekly groups" {
   local cfg="$REPO_ROOT/renovate.json"
-  # One pull request for the prek hooks, one for the proto toolchain.
-  run jq -r '[.packageRules[] | select(.matchFileNames == ["prek.toml"]) | .groupName] | first // empty' "$cfg"
-  assert_output "prek hooks"
-  run jq -r '[.packageRules[] | select(.matchFileNames == ["config/proto/.prototools"]) | .groupName] | first // empty' "$cfg"
-  assert_output "proto toolchain"
+  # The preset's non-major pull request is automerged, its majors get one of
+  # their own (issue 216): no group of this repository's takes them out.
+  run jq -r '[.packageRules[] | select(has("groupName") and .groupName != null) | .groupName] | join(",")' "$cfg"
+  assert_output ""
+}
+
+@test "renovate keeps each checksum-pinned tool alone and never automerges it" {
+  local cfg="$REPO_ROOT/renovate.json"
   # The SHA-256 pinned release tools stay one pull request each, so the
   # renovate-sums workflow reads each one's sums from its own release.
-  # An explicit null: without it they join the preset's weekly group.
-  run jq -c '[.packageRules[] | select((.matchPackageNames // []) | index("helm/helm")) | has("groupName"), .groupName]' "$cfg"
-  assert_output '[true,null]'
+  # An explicit null: without it they join the preset's weekly group. No
+  # automerge: the pull request is not mergeable until its sums are refreshed.
+  local pkg
+  for pkg in helm/helm moonrepo/proto derailed/k9s git-ecosystem/git-credential-manager https://github.com/Homebrew/install; do
+    run jq -c --arg p "$pkg" '[.packageRules[] | select((.matchPackageNames // []) | index($p)) | has("groupName"), .groupName, .automerge]' "$cfg"
+    assert_output '[true,null,false]'
+  done
 }
 
 @test "the docs give only proto commands the pinned proto has" {

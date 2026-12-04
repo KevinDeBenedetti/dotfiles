@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/configuration-options.json",
   "extends": ["github>KevinDeBenedetti/renovate-config"],
-  "description": "The shared preset (KevinDeBenedetti/renovate-config) brings Renovate's best practices, the Monday-morning window, the 3-day release age, the prek.toml hook revs, the labels, and the rule leaving the github-workflows pins to its release propagation. Only this repository's own rules follow: its extra pin formats, its two groups and its checksum-pinned tools.",
+  "description": "The shared preset (KevinDeBenedetti/renovate-config) brings Renovate's best practices, the Monday-morning window, the 3-day release age, the prek.toml hook revs, the labels, and the rule leaving the github-workflows pins to its release propagation. Only this repository's own rules follow: its extra pin formats, its checksum-pinned tools and its kubectl channel. The prek hooks and the proto toolchain join the preset's weekly pull requests: non-major updates automerged, majors in one to review.",
   "customManagers": [
     {
       "customType": "regex",
@@ -34,17 +34,7 @@
   ],
   "packageRules": [
     {
-      "description": "The prek hooks in one pull request of their own, outside the preset's weekly group.",
-      "matchFileNames": ["prek.toml"],
-      "groupName": "prek hooks"
-    },
-    {
-      "description": "The proto toolchain (bun, node, pnpm, yarn…) in one pull request of its own.",
-      "matchFileNames": ["config/proto/.prototools"],
-      "groupName": "proto toolchain"
-    },
-    {
-      "description": "helm, proto, k9s, Git Credential Manager and the Homebrew installer pin a SHA-256 next to the version or commit, which the renovate-sums workflow rewrites on the pull request. One pull request each, outside the preset's weekly group, so each one's sums come from its own release.",
+      "description": "helm, proto, k9s, Git Credential Manager and the Homebrew installer pin a SHA-256 next to the version or commit, which the renovate-sums workflow rewrites on the pull request. One pull request each, outside the preset's weekly groups, so each one's sums come from its own release, and never automerged: it is not mergeable until its sums are refreshed, by that workflow or by hand.",
       "matchPackageNames": [
         "helm/helm",
         "moonrepo/proto",
@@ -52,7 +42,8 @@
         "git-ecosystem/git-credential-manager",
         "https://github.com/Homebrew/install"
       ],
-      "groupName": null
+      "groupName": null,
+      "automerge": false
     },
     {
       "description": "The kubectl apt repository (pkgs.k8s.io) exists per Kubernetes minor, so the pin is `v<major>.<minor>`: each full release tag maps to its minor and pre-releases match nothing. One pull request per new minor, none for patches.",
