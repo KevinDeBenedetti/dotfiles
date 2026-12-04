@@ -124,6 +124,13 @@ proto toolchain, the prek hooks, the releases installed from a checksum-pinned
 download (helm, proto, k9s, Git Credential Manager) and the commits the
 Homebrew installer, oh-my-zsh and zsh-completions are cloned at.
 
+The shared preset (`KevinDeBenedetti/renovate-config`) gathers them in two
+weekly pull requests: every non-major update in one, automerged once its checks
+pass, and every major in one to review. The checksum-pinned releases (helm,
+proto, k9s, Git Credential Manager, the Homebrew installer) keep one pull
+request each, never automerged: it is not mergeable until its sums are
+refreshed (below).
+
 ### Renovate sums
 
 A version or commit bump alone makes the install refuse the new download: the

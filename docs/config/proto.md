@@ -37,8 +37,9 @@ All tool versions are declared in `config/proto/.prototools`, which is symlinked
 
 Every tool is pinned to an exact version in `.prototools`, the source of truth
 for the numbers; the `# renovate:` comments there mark the pins Renovate is
-configured to bump. It bumps them together, in one "proto toolchain" pull
-request opened on Monday mornings (`renovate.json`).
+configured to bump. It proposes them on Monday mornings in the shared preset's
+weekly pull requests (`renovate.json`): minors and patches in the one it
+automerges once its checks pass, majors in the one left to review.
 
 | Tool     | Version                          |
 | -------- | -------------------------------- |
