@@ -25,11 +25,14 @@ jobs:
   sums:
     name: Rewrite the pinned SHA-256
     # Renovate's own branches of this repository only: a fork gets no secret,
-    # and nobody else's pull request is pushed to.
+    # and nobody else's pull request is pushed to. Renovate runs from the
+    # shared workflow of KevinDeBenedetti/renovate-config, as the release
+    # GitHub App: its pull requests are authored by release-please-global[bot],
+    # whose github-workflows bumps (bump/ branches) the prefix leaves out.
     if: >-
       ${{ startsWith(github.head_ref, 'renovate/')
       && github.event.pull_request.head.repo.full_name == github.repository
-      && github.event.pull_request.user.login == 'renovate[bot]' }}
+      && github.event.pull_request.user.login == 'release-please-global[bot]' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0

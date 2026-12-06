@@ -119,6 +119,11 @@ See [Setup — macOS](./setup/macos.md) and [Setup — Debian](./setup/debian.md
 
 ## Dependency updates
 
+Renovate does not run in this repository: the scheduled workflow of
+`KevinDeBenedetti/renovate-config` runs it for every repository listed in its
+`global.json`, as the release GitHub App, so its pull requests are opened by
+`release-please-global[bot]`.
+
 Renovate (`renovate.json`) bumps the pinned versions on Monday mornings: the
 proto toolchain, the prek hooks, the releases installed from a checksum-pinned
 download (helm, proto, k9s, Git Credential Manager) and the commits the
@@ -134,8 +139,9 @@ refreshed (below).
 ### Renovate sums
 
 A version or commit bump alone makes the install refuse the new download: the
-SHA-256 pinned next to it no longer matches. On each Renovate pull request, the
-`Renovate sums` workflow (`.github/workflows/renovate-sums.yml`) runs
+SHA-256 pinned next to it no longer matches. On each Renovate pull request (a
+`renovate/` branch of this repository opened by `release-please-global[bot]`),
+the `Renovate sums` workflow (`.github/workflows/renovate-sums.yml`) runs
 `scripts/update-sums.sh`, which reads the sums from the release assets'
 digests (and from the Homebrew installer script itself), and pushes them as a
 `chore(deps)` commit. Run the script locally to check the pins:

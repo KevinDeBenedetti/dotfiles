@@ -692,10 +692,10 @@ setup() {
   assert_failure
   # The PR guard admits exactly the bots that open pull requests here:
   # github-actions[bot] (release PRs), release-please-global[bot] (the
-  # github-workflows bumps), renovate[bot] (dependency updates, issue 60) and
+  # github-workflows bumps and Renovate's dependency updates, issue 217) and
   # kevindebenedetti-sums[bot] (the sums on Renovate's pull requests, issue 161).
   # Pinned so that widening the allowlist is a deliberate, reviewed change.
-  run grep -q "allowed-bots: '\[\"github-actions\[bot\]\", \"release-please-global\[bot\]\", \"renovate\[bot\]\", \"kevindebenedetti-sums\[bot\]\"\]'" "$wf"
+  run grep -q "allowed-bots: '\[\"github-actions\[bot\]\", \"release-please-global\[bot\]\", \"kevindebenedetti-sums\[bot\]\"\]'" "$wf"
   assert_success
   # The release-please PR guard, once in the gate job (issue 180).
   run grep -c "user.login == 'github-actions\[bot\]'" "$wf"
@@ -1779,11 +1779,19 @@ print "$pins $found\n";
   # The sums are no longer a manual step of the pull request.
   run jq -e '[.packageRules[] | has("prBodyNotes")] | any' "$cfg"
   assert_failure
-  # The workflow runs the script on Renovate's own pull requests only, and
-  # pushes with an app token (a GITHUB_TOKEN push does not re-run CI).
+  # The workflow runs the script on Renovate's own pull requests only (the
+  # shared run of KevinDeBenedetti/renovate-config opens them as the release
+  # App, issue 217), and pushes with an app token (a GITHUB_TOKEN push does not
+  # re-run CI).
   local wf="$REPO_ROOT/.github/workflows/renovate-sums.yml"
-  run grep -F "github.event.pull_request.user.login == 'renovate[bot]'" "$wf"
+  run grep -F "github.event.pull_request.user.login == 'release-please-global[bot]'" "$wf"
   assert_success
+  run grep -F "startsWith(github.head_ref, 'renovate/')" "$wf"
+  assert_success
+  run grep -F "github.event.pull_request.head.repo.full_name == github.repository" "$wf"
+  assert_success
+  run grep -F "renovate[bot]" "$wf"
+  assert_failure
   run grep -E "run: scripts/update-sums\.sh$" "$wf"
   assert_success
   run grep -E "uses: actions/create-github-app-token@[0-9a-f]{40} " "$wf"
