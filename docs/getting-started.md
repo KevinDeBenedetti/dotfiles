@@ -124,10 +124,19 @@ Renovate does not run in this repository: the scheduled workflow of
 `global.json`, as the release GitHub App, so its pull requests are opened by
 `release-please-global[bot]`.
 
-Renovate (`renovate.json`) bumps the pinned versions on Monday mornings: the
-proto toolchain, the prek hooks, the releases installed from a checksum-pinned
-download (helm, proto, k9s, Git Credential Manager) and the commits the
-Homebrew installer, oh-my-zsh and zsh-completions are cloned at.
+Renovate (`renovate.json`) bumps the pinned versions on Monday mornings:
+
+- the proto toolchain and the prek hooks;
+- the GitHub Actions `uses:` pins: the `KevinDeBenedetti/github-workflows`
+  reusable workflows that `ci-cd.yml` calls, with no release age, and
+  `actions/checkout` and `actions/create-github-app-token` in `macos.yml` and
+  `renovate-sums.yml`;
+- the releases installed from a checksum-pinned download (helm, proto, k9s,
+  Git Credential Manager);
+- the Kubernetes apt channel kubectl is installed from, moved to each new
+  minor (see [Debian Setup](./setup/debian.md#kubernetes));
+- the commits the Homebrew installer, oh-my-zsh and zsh-completions are cloned
+  at.
 
 The shared preset (`KevinDeBenedetti/renovate-config`) gathers them in two
 weekly pull requests: every non-major update in one, automerged once its checks

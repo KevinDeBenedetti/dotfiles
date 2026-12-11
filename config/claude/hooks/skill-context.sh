@@ -8,7 +8,8 @@
 #
 # A session that opens on a shared branch (main, master, dev, develop or the
 # remote's default, as in the git-workflow skill) is told to hand the owner
-# the branch command before the first commit.
+# the branch command before the first commit; one that opens in a linked
+# worktree is pointed to the worktree skill.
 #
 #   DOTFILES_SKILL_ROUTER  on (default); off: say nothing (also silences
 #                          skill-router.sh).
@@ -25,7 +26,15 @@ dir=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
 root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || root=""
 
 branch_line=""
+worktree_line=""
 if [ -n "$root" ]; then
+  # A linked worktree has a git directory of its own, apart from the
+  # repository's common one: the test of the worktree skill.
+  git_dir=$(git -C "$root" rev-parse --path-format=absolute --git-dir 2>/dev/null)
+  common_dir=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+  [ -n "$git_dir" ] && [ "$git_dir" != "$common_dir" ] &&
+    worktree_line="- \`worktree\`: this session runs in a linked worktree; its base branch, env files, the app's port and services, and its removal follow that skill."
+
   # Shared branches: the same rule as next-steps.sh and the git-workflow skill.
   branch=$(git -C "$root" symbolic-ref --short -q HEAD 2>/dev/null)
   remote=$(git -C "$root" remote 2>/dev/null | sed -n '/^origin$/{p;q;}')
@@ -72,6 +81,7 @@ if [ "${#infra[@]}" -gt 0 ]; then
 fi
 has '^\.github/workflows/' && lines+=("- \`debug-action\`: when a GitHub Actions run fails.")
 [ -n "$root" ] && [ -f "$root/TODO.md" ] && lines+=("- Tasks live in TODO.md: work them with \`/next-task\`, edit the file under the \`todo-md\` rules.")
+[ -n "$worktree_line" ] && lines+=("$worktree_line")
 [ -n "$branch_line" ] && lines+=("$branch_line")
 
 ctx=$(printf '%s\n' "${lines[@]}")
