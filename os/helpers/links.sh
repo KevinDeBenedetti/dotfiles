@@ -208,6 +208,10 @@ link_shared_configs() {
   prune_stale_links "$HOME/.config/opencode/commands" "$config_dir/commands/"
   prune_stale_links "$vscode_user/prompts" "$config_dir/commands/"
 
+  # Ghostty's config was linked from config/ghostty/ before Terminal.app
+  # replaced it (os/helpers/terminal.sh): the same for its link.
+  prune_stale_links "$HOME/.config/ghostty" "$config_dir/ghostty/"
+
   # opencode base config. Only the file is linked: ~/.config/opencode/ also holds
   # opencode's own node_modules/package.json, which must stay local. The tracked
   # provider is Anthropic, its key in OpenCode's own store (/connect); other

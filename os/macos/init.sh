@@ -314,6 +314,10 @@ fi
 # shellcheck source=../helpers/dotfiles.sh
 source "$HELPERS_DIR/dotfiles.sh"
 
+# Terminal.app profiles: imported, not linked (macOS only).
+# shellcheck source=../helpers/terminal.sh
+source "$HELPERS_DIR/terminal.sh"
+
 # Link dotfiles
 if [[ "$COPY_DOTFILES" = "true" ]]; then
   printf '%b' "\n${red}${i}.${no_color} Link dotfiles\n\n"
@@ -327,6 +331,7 @@ if [[ "$COPY_DOTFILES" = "true" ]]; then
   create_allowed_signers
   create_local_stubs
   install_vscode_config "$CONFIG_DIR" "$HOME/Library/Application Support/Code/User"
+  install_terminal_profiles "$CONFIG_DIR"
 fi
 
 

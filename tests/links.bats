@@ -31,6 +31,22 @@ run_link_shared_configs() {
   assert_symlink_to "$CONFIG_DIR/shell/functions.sh" "$FAKE_HOME/.config/dotfiles/functions.sh"
 }
 
+@test "link_shared_configs links no Ghostty config (the terminal is Terminal.app)" {
+  run run_link_shared_configs
+  assert_success
+  assert_not_exists "$FAKE_HOME/.config/ghostty"
+}
+
+@test "link_shared_configs removes the Ghostty link an earlier install left, and nothing else of it" {
+  mkdir -p "$FAKE_HOME/.config/ghostty"
+  ln -s "$CONFIG_DIR/ghostty/config.ghostty" "$FAKE_HOME/.config/ghostty/config.ghostty"
+  echo "mine" > "$FAKE_HOME/.config/ghostty/own-file"
+  run run_link_shared_configs
+  assert_success
+  assert_link_not_exists "$FAKE_HOME/.config/ghostty/config.ghostty"
+  assert_file_exists "$FAKE_HOME/.config/ghostty/own-file"
+}
+
 @test "link_shared_configs gives opencode a command for every user-invoked skill, and only those" {
   run run_link_shared_configs
   assert_success

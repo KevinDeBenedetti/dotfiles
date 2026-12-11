@@ -78,6 +78,7 @@ Core CLI tools installed via Homebrew. Split into lite (always) and additional (
 | [`gh`](https://cli.github.com)                                                    | GitHub CLI; the issue and pull request skills run through it            |
 | [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager) | HTTPS Git credential helper behind `credential.helper = manager` (cask) |
 | [`helm`](https://helm.sh)                                                         | Kubernetes package manager                                              |
+| JetBrains Mono Nerd Font                                                          | Font of the Terminal.app profiles of `config/terminal/` (cask)          |
 | [`kubectl`](https://kubernetes.io/docs/reference/kubectl/)                        | Kubernetes command-line client                                          |
 | [`rtk`](https://github.com/rtk-ai/rtk)                                            | Compresses command output for AI agents (hooked into the three tools)   |
 | [`sshs`](https://github.com/quantumsheep/sshs)                                    | Interactive SSH host selector (reads `~/.ssh/config`)                   |
@@ -168,6 +169,7 @@ Running `-d` symlinks (or copies) config files from the repository into `$HOME`.
 | `config/zsh/.zshrc`             | `~/.zshrc`                                                    | symlink¹ |
 | `config/git/.gitconfig`         | `~/.gitconfig`                                                | symlink  |
 | `config/git/ignore`             | `~/.config/git/ignore`                                        | symlink  |
+| `config/terminal/*.terminal`    | Terminal.app profiles (`com.apple.Terminal`)                  | import⁴  |
 | `config/proto/.prototools`      | `~/.proto/.prototools`                                        | symlink  |
 | `config/oh-my-zsh/*.zsh-theme`  | `~/.oh-my-zsh/custom/themes/`                                 | symlink  |
 | `config/shell/*`                | `~/.config/dotfiles/`                                         | symlink  |
@@ -196,6 +198,8 @@ Running `-d` symlinks (or copies) config files from the repository into `$HOME`.
 > ² Only when VS Code is installed: `settings.json` and `mcp.json` need the `code` CLI on `PATH`.
 >
 > ³ Only for a user-invoked skill (a slash command): see [Agent Skills](../config/skills.md#invocation).
+>
+> ⁴ Imported, not linked: Terminal.app keeps its profiles in its own preferences. See [Terminal](../config/terminal.md).
 
 ::: tip
 These links point at the checkout the init script ran from. Run it from a clean
