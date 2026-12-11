@@ -68,7 +68,10 @@ agent marks it *in a terminal*.
   evidence (checks run). Then one `Fixes #<number>` line per issue the branch
   closes, and no AI attribution. The agent writes it to `PR_BODY.md` in the
   git directory (`git rev-parse --absolute-git-dir`): out of the working tree,
-  never committed, one per worktree.
+  never committed, one per worktree. In a linked worktree whose git directory
+  it may not write, the file goes under `$TMPDIR` instead, named after the
+  repository and the worktree (`$TMPDIR/<repo>-<worktree>-PR_BODY.md`), and
+  the command you run names its full path.
 - **Base**: the open pull request's, the one you name, or the branch the work
   was cut from among the default branch and `dev` / `develop`.
 

@@ -18,13 +18,18 @@ block, `!<command>` in the Claude Code CLI — or from any terminal.
 | `gh pr edit` on the open pull request of the current branch             | `gh pr create`                             |
 
 Long text passed to `gh` — a pull request body, an issue body or comment —
-goes through a file in the git directory (`git rev-parse --absolute-git-dir`)
-and `--body-file <path>`: the shell never reads it, so its backticks, `$` and
-quotes stay as written, and neither does the command guard that denies any
-command line naming git's commit or push subcommand. Write the file with your
-file tool; where that tool cannot reach the git directory (a worktree guard),
-write it elsewhere and `cp` it in — a heredoc would put the text back on the
-command line.
+goes through a file and `--body-file <path>`: the shell never reads it, so its
+backticks, `$` and quotes stay as written, and neither does the command guard
+that denies any command line naming git's commit or push subcommand. Write the
+file with your file tool (a heredoc would put the text back on the command
+line), out of the working tree so that it is never staged:
+
+- in the git directory (`git rev-parse --absolute-git-dir`), one per worktree;
+- in a linked worktree (`worktree` skill) whose git directory, inside the main
+  checkout's `.git/`, your file tool may not write: under `$TMPDIR`, named
+  after the main checkout's directory and the worktree's, since every session
+  shares `$TMPDIR` — `$TMPDIR/<repo>-<worktree>-ISSUE_BODY.md`. A command the
+  owner runs takes that path expanded: their shell has a `$TMPDIR` of its own.
 
 ## Runnable commands
 
@@ -149,10 +154,9 @@ is rebased (below).
   line per issue the branch closes. In English, with nothing that could not go
   in a commit (no secret, no real IP address or host name), no AI
   attribution and no AI tool named, in the title too.
-- Write the body to `PR_BODY.md` in the git directory, as above: out of the
-  working tree and of every commit, one per worktree. Show it in the chat
-  too. When that directory is not writable at all, keep the file elsewhere
-  and put its absolute path in the command.
+- Write the body to `PR_BODY.md` in the place above —
+  `$TMPDIR/<repo>-<worktree>-PR_BODY.md` in a linked worktree whose git
+  directory you may not write — and show it in the chat too.
 
 ### Sync an open one
 

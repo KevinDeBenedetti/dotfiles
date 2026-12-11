@@ -25,7 +25,7 @@ case "$jobs" in
   '' | *[!0-9]*) echo "bats-run.sh: BATS_RUN_JOBS must be a number, not '$jobs'" >&2; exit 2 ;;
 esac
 
-if parallel --version 2>/dev/null | grep -q '^GNU parallel'; then
+if grep -q '^GNU parallel' <<<"$(parallel --version 2>/dev/null)"; then
   exec bats --jobs "$jobs" "$@"
 fi
 

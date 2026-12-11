@@ -73,11 +73,16 @@ PORT=3001 npm run dev
 ## Run the app
 
 Install the dependencies in the worktree: `node_modules`, `.venv` and the
-like belong to each checkout. Run the app from the worktree, on the main
-checkout's services (databases, containers): the linked env files point to
-them, so no second stack is started. Since every worktree shares them, a
-schema migration waits for your go-ahead. The app's port follows
-`~/.claude/dev-ports.md`.
+like belong to each checkout. So do git submodules: a new worktree starts
+with them uninitialized (`git submodule status` prefixes each with `-`) until
+`git submodule update --init --recursive` checks them out. In this
+repository, run `make submodules` before `make ci`: the Bats helpers are
+submodules, which every test file loads.
+
+Run the app from the worktree, on the main checkout's services (databases,
+containers): the linked env files point to them, so no second stack is
+started. Since every worktree shares them, a schema migration waits for your
+go-ahead. The app's port follows `~/.claude/dev-ports.md`.
 
 The `worktree` agent skill gives the agents these rules (see
 [Skills](./skills.md#existing-skills)).

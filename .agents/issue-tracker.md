@@ -12,11 +12,9 @@ never filed.
 
 ## Conventions
 
-- **Create an issue**: write the body to `ISSUE_BODY.md` in the git directory
-  (`git rev-parse --absolute-git-dir`), then
-  `gh issue create --title '...' --body-file <that path>`. The shell never
-  reads the body, so its backticks, `$` and quoted git commands stay as
-  written; the same goes for comments.
+- **Create an issue**: `gh issue create --title '...' --body-file <path>`, the
+  body written to `ISSUE_BODY.md` where the `git-workflow` skill places body
+  files, so that the shell never reads it; a comment goes the same way.
 - **Read an issue**:
   `gh issue view <number> --json number,title,body,labels,comments`.
 - **List issues**: `gh issue list --state open --json number,title,labels`
