@@ -519,7 +519,7 @@ disable_unused_services() {
   )
 
   for svc in "${services[@]}"; do
-    if systemctl is-enabled "$svc" 2>/dev/null | grep -q "enabled"; then
+    if grep -q "enabled" <<<"$(systemctl is-enabled "$svc" 2>/dev/null)"; then
       $SUDO systemctl disable --now "$svc" || true
       printf '%b' "${red}[security]${no_color} Disabled: $svc\n"
     fi

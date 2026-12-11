@@ -12,7 +12,7 @@ setup() {
   load 'test_helper/bats-support/load'
   load 'test_helper/bats-assert/load'
 
-  # A copy of the four targets and the source, for the renderings.
+  # A copy of the five targets and the source, for the renderings.
   COPY="$BATS_TEST_TMPDIR/root"
   mkdir -p "$COPY/config"
   cp -R "$REPO_ROOT/config/agents" "$REPO_ROOT/config/claude" "$REPO_ROOT/config/opencode" \
@@ -199,4 +199,14 @@ oc_bash_decision() {
   assert_output 1
   run jq -r '.permission.bash | to_entries | last | "\(.key) \(.value)"' "$COPY/config/opencode/opencode.json"
   assert_output '*/.local/share/opencode* deny'
+}
+
+@test "a secret name added to the source reaches the OpenCode plugin's list" {
+  local s="$COPY/config/agents/guardrails.json"
+  jq '.secrets.deny += ["**/*.p12"]' "$s" >"$s.new" && mv "$s.new" "$s"
+  GUARDRAILS_ROOT="$COPY" run "$GEN" --write
+  assert_success
+  run cat "$COPY/config/opencode/plugins/secret-guard.ts"
+  assert_line 'const SECRET_NAMES = [".env", ".env.*", "*.env", "*.pem", "*.key", "*.p12"]'
+  assert_line 'const NAME_EXCEPTIONS = [".env.example"]'
 }

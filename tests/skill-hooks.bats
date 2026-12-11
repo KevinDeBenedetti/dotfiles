@@ -313,6 +313,18 @@ error: failed to push some refs</bash-stderr>"
   refute_output --partial 'git checkout -b'
 }
 
+@test "context: in a linked worktree, names the worktree skill; in the main checkout, not" {
+  local wt="$BATS_TEST_TMPDIR/wt"
+  track README.md
+  git -C "$REPO" -c user.name=t -c user.email=t@t -c "com""mit.gpgsign=false" "com""mit" -q -m snapshot
+  git -C "$REPO" worktree add -q -b feat/x "$wt" 2>/dev/null
+  run bash -c "$(declare -f session); REPO='$REPO' CONTEXT='$CONTEXT' session | jq -r .hookSpecificOutput.additionalContext"
+  assert_output --partial '`diagnosing-bugs`'
+  refute_output --partial '`worktree`'
+  run bash -c "$(declare -f session); REPO='$wt' CONTEXT='$CONTEXT' session | jq -r .hookSpecificOutput.additionalContext"
+  assert_output --partial '- `worktree`: this session runs in a linked worktree'
+}
+
 @test "context: silent when switched off; off a shared branch, the policy comes without a branch line" {
   DOTFILES_SKILL_ROUTER=off run session
   assert_output ""

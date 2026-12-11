@@ -29,13 +29,14 @@ User-level Claude Code settings and the system-wide managed policy.
 >
 > The denied commands, the commands to confirm and the secret paths come from
 > one source, `config/agents/guardrails.json`. `scripts/gen-guardrails.sh
-> --write` renders them into the four files: this one (`Bash(…)` denies and
+> --write` renders them into five files: this one (`Bash(…)` denies and
 > asks with their `rtk …` twins, `Read(…)`/`Edit(…)`, the sandbox lists),
 > `managed-settings.json` (only the groups marked `managed`), OpenCode's
 > `permission.bash` / `read` / `edit` (each bash rule, hand-written ones
-> included, followed by its `rtk …` twin), and the marked blocks of the Copilot
-> guard. It leaves every other rule as written; `tests/guardrails.bats` runs
-> `--check`, which fails when a file differs from the source.
+> included, followed by its `rtk …` twin), the secret names of OpenCode's
+> `secret-guard.ts` plugin, and the marked blocks of the Copilot guard. It
+> leaves every other rule as written; `tests/guardrails.bats` runs `--check`,
+> which fails when a file differs from the source.
 >
 > OpenCode's `read` / `edit` rules bind only its own tools, so each `~/` secret
 > path is also a shell deny on its suffix (`"*/.ssh*": "deny"`), last in
@@ -44,7 +45,17 @@ User-level Claude Code settings and the system-wide managed policy.
 > These rules have no `rtk …` twin: the suffix already matches the rewritten
 > command (`rtk read ~/.ssh/id_work`).
 > The name patterns (`.env`, `*.pem`, `*.key`) have no shell rule: as globs
-> they would refuse `grep process.env` or `jq .key`.
+> they would refuse `grep process.env` or `jq .key`. The `secret-guard.ts`
+> plugin (`config/opencode/plugins/`) tests them word by word instead: a word
+> named like a secret is refused when it names a file where the command runs
+> (the call's `workdir`, else the session's directory), so `process.env` and
+> `.key` go through. A word the shell expands (`$DIR/app.env`, `$(pwd)/.env`,
+> `*.pem`, `~/…`), a glob that can match a secret name (`.env*`), the target
+> of a redirection and any secret name in a command that runs `cd` are refused
+> on the name alone. A secret file that does not exist yet goes through when a
+> command other than a redirection creates it (`cp`, `tee`). Like the hooks,
+> the plugin catches mistakes, not a determined bypass (a name built at run
+> time). `tests/secret-guard.bats` runs the plugin under Node.
 >
 > To add a rule, edit the source, not the targets: a command goes in a group of
 > `commands.deny` or `commands.ask` (one group per reason: `words` for a whole
@@ -184,7 +195,7 @@ Changes made in the working copy go live only after review, commit and
 | `PreToolUse`       | `rtk hook claude`    | Rewrites Bash commands through `rtk` for token-optimized output                                                    |
 | `Stop`             | `docs-sync-check.sh` | Code changed but neither `docs/` nor `README.md` did → asks for the `docs-hub` / `readme` skills, once per turn    |
 | `Stop`             | `next-steps.sh`      | Shows the next steps (branch, re-stage, commit, push, `/pr`, blocked or next task, triage) and `🖐 Manual` steps    |
-| `SessionStart`     | `skill-context.sh`   | Tells Claude when to load the engineering skills unasked, and to branch off a shared branch first                  |
+| `SessionStart`     | `skill-context.sh`   | Tells Claude which skills to load unasked (`worktree` in a worktree) and to branch off a shared branch first       |
 | `SessionStart`     | `worktree-env.sh`    | In a linked worktree, links the main checkout's env files (`wt env`) and names them to Claude                      |
 | `UserPromptSubmit` | `skill-router.sh`    | Names the skills a prompt matches (at most two); the next git step after yours; renames the session's branch      |
 
@@ -233,7 +244,9 @@ session or the prompt; neither blocks anything. They need no plugin, and
   (Terraform, Ansible, Helm, Kustomize, Kubernetes manifests, Docker),
   `debug-action` when there are GitHub workflows, `/next-task` when there is a
   `TODO.md`. A session that opens on a shared branch is told to hand you the
-  `git checkout -b` command before the first commit.
+  `git checkout -b` command before the first commit; one that opens in a
+  linked worktree (its git directory is not the repository's common one) is
+  told to follow the `worktree` skill.
 - `skill-router.sh` reads each prompt and matches it, in English or French,
   against the kinds of work the skills cover: a failure (`diagnosing-bugs`, or
   `debug-action` for a CI run), a review of changes, an infrastructure audit,

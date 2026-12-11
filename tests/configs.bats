@@ -45,7 +45,8 @@ setup() {
   local f
   for f in copilot/hooks/agent-guard.json copilot/hooks/rtk-rewrite.json \
            copilot/hooks/rtk-rewrite.sh \
-           opencode/plugins/rtk.ts ollama/launchd/local.ollama-env.plist \
+           opencode/plugins/rtk.ts opencode/plugins/secret-guard.ts \
+           ollama/launchd/local.ollama-env.plist \
            opencode/opencode.json ssh/config skills/debug-action/SKILL.md \
            skills/explain/SKILL.md agents/AGENTS.md claude/CLAUDE.md; do
     assert_file_exists "$CONFIG_DIR/$f"
@@ -661,7 +662,7 @@ setup() {
   assert_failure
   run grep -cE 'github-workflows/\.github/workflows/[^@]+@[0-9a-f]{40}' \
     "$REPO_ROOT/.github/workflows/ci-cd.yml"
-  assert_output '6'
+  assert_output '7'
 }
 
 @test "CI's ShellCheck checks the extensionless scripts make lint checks" {
@@ -678,6 +679,37 @@ setup() {
   # (docs-poll.yml), so nothing listens for a repository_dispatch any more.
   run grep -qE 'cd-docs\.yml|DOCS_APP_' "$REPO_ROOT/.github/workflows/ci-cd.yml"
   assert_failure
+}
+
+@test "the docs checks run on ci-docs.yml, not on ci-shell.yml's deprecated inputs (issue 206)" {
+  command -v yq >/dev/null || skip "yq is not installed"
+  local wf="$REPO_ROOT/.github/workflows/ci-cd.yml"
+  # github-workflows deprecated ci-shell.yml's docs inputs in v0.57.0; its
+  # next breaking release fails a call that still passes them.
+  run yq -r '.jobs.ci.with | keys | .[]' "$wf"
+  refute_line --regexp '^(run-link-check|link-check-paths|run-docs-link-check)$'
+  # The docs job, at the pin of the ci job.
+  run yq -r '.jobs.docs.uses' "$wf"
+  assert_output --regexp '^KevinDeBenedetti/github-workflows/\.github/workflows/ci-docs\.yml@[0-9a-f]{40}$'
+  [ "${output##*@}" = "$(yq -r '.jobs.ci.uses' "$wf" | sed 's/.*@//')" ] || fail "the docs job is not at the ci job's pin"
+  run yq -r '.jobs.docs.with | to_entries | .[] | .key + "=" + (.value | tostring)' "$wf"
+  assert_line 'run-link-check=true'
+  assert_line 'link-check-paths=docs/**/*.md'
+  assert_line 'run-docs-link-check=true'
+  run yq -r '.jobs.docs.permissions | to_entries | .[] | .key + "=" + .value' "$wf"
+  assert_output 'contents=read'
+  # The release waits for it as for ci.
+  run yq -r '.jobs.release.needs[]' "$wf"
+  assert_line docs
+  run yq -r '.jobs.release.if' "$wf"
+  assert_output --partial "needs.docs.result != 'failure' && needs.docs.result != 'cancelled'"
+}
+
+@test "the security job keeps the OSV scan off: there is no lockfile to scan (issue 206)" {
+  command -v yq >/dev/null || skip "yq is not installed"
+  # github-workflows' next breaking release turns it on by default.
+  run yq -r '.jobs.security.with["run-osv-scan"]' "$REPO_ROOT/.github/workflows/ci-cd.yml"
+  assert_output false
 }
 
 @test "release job is gated on push to main" {
@@ -867,8 +899,6 @@ setup() {
   assert_line --regexp '^rev = "[0-9a-f]{40}"  # frozen: [0-9]+\.[0-9]+\.[0-9]+$'
   assert_line '  { id = "renovate-config-validator", args = ["--strict", "--no-global"], files = "^renovate\\.json$" },'
 }
-
-# --- The board Worker is deployed by CI (issues 131, 137) ---
 
 @test "the prek hook repositories are pinned by commit SHA, the tag kept as a comment" {
   # A tag can be moved or pushed again; a full SHA cannot (issue 127). The
@@ -1133,6 +1163,23 @@ todo_layout() {
     run grep -qF -- '--body-file "$(git rev-parse --absolute-git-dir)/ISSUE_BODY.md"' "$CONFIG_DIR/$file"
     assert_success
   done
+}
+
+@test "in a linked worktree, a body file falls back to a name of its own under \$TMPDIR (issue 211)" {
+  local skill="$CONFIG_DIR/skills/git-workflow/SKILL.md" tracker="$REPO_ROOT/.agents/issue-tracker.md"
+  # A linked worktree's git directory is in the main checkout's .git/, which
+  # a session isolated to its worktree may not write. $TMPDIR is shared by
+  # every session: the name carries the repository and the worktree.
+  run grep -qF '$TMPDIR/<repo>-<worktree>-ISSUE_BODY.md' "$skill"
+  assert_success
+  # A command the owner runs takes the path expanded: their $TMPDIR differs.
+  run grep -qF 'expanded' "$skill"
+  assert_success
+  # The tracker's notes follow the skill instead of repeating the place.
+  run grep -qF '`git-workflow`' "$tracker"
+  assert_success
+  run grep -qF 'absolute-git-dir' "$tracker"
+  assert_failure
 }
 
 @test "the pr command brings the branch's pull request up to date through git-workflow" {
@@ -1822,7 +1869,7 @@ print "$pins $found\n";
   command -v yq >/dev/null || skip "yq is not installed"
   run yq -r '.jobs.gate.outputs.run' "$wf"
   assert_output --partial 'steps.'
-  for job in ci ci-suites security renovate-config; do
+  for job in ci docs ci-suites security renovate-config; do
     run yq -r ".jobs[\"$job\"].needs" "$wf"
     assert_output gate
     run yq -r ".jobs[\"$job\"].if" "$wf"

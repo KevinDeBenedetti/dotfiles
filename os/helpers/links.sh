@@ -220,6 +220,7 @@ link_shared_configs() {
   # opencode plugins → ~/.config/opencode/plugins/, linked one by one (the dir
   # may hold plugins installed by hand). rtk.ts rewrites shell commands through
   # rtk; config/opencode/opencode.json gives each bash rule its rtk twin.
+  # secret-guard.ts refuses a shell command naming a secret file (.env, *.key).
   if [ -d "$config_dir/opencode/plugins" ]; then
     mkdir -p "$HOME/.config/opencode/plugins"
     for item in "$config_dir/opencode/plugins/"*; do

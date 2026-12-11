@@ -110,8 +110,8 @@ root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || root=""
 # has_tests — the repository has a test suite tdd can drive.
 has_tests() {
   [ -n "$root" ] || return 1
-  git -C "$root" ls-files 2>/dev/null \
-    | grep -qE '(^|/)(tests?|spec|__tests__)/|\.bats$|_test\.(go|py|sh)$|\.(test|spec)\.[jt]sx?$|(^|/)test_[^/]*\.py$'
+  grep -qE '(^|/)(tests?|spec|__tests__)/|\.bats$|_test\.(go|py|sh)$|\.(test|spec)\.[jt]sx?$|(^|/)test_[^/]*\.py$' \
+    < <(git -C "$root" ls-files 2>/dev/null)
 }
 
 hints=()

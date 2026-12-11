@@ -7,7 +7,7 @@ it through [`CLAUDE.md`](CLAUDE.md).
 ## Commands
 
 Run `make ci` before declaring a change done (`make submodules` first on a
-fresh clone; `make help` lists every target). Docker targets
+fresh clone or in a new worktree; `make help` lists every target). Docker targets
 (`docker-test-*`) are slow integration runs: only on request.
 
 ## Conventions
@@ -21,8 +21,9 @@ fresh clone; `make help` lists every target). Docker targets
   command, a command to confirm or a secret path there, then
   `scripts/gen-guardrails.sh --write` renders it into
   `config/claude/settings.json`, `managed-settings.json`,
-  `config/opencode/opencode.json` and `config/copilot/hooks/agent-guard.sh`
-  (the owner runs it: the Claude files are write-denied). A rule outside the
+  `config/opencode/opencode.json`, `config/opencode/plugins/secret-guard.ts`
+  and `config/copilot/hooks/agent-guard.sh` (the owner runs it: the Claude
+  files are write-denied). A rule outside the
   source (hooks, sandbox network, the Kubernetes Secret reads) is changed by
   hand in all of them together, with `tests/agent-hooks.bats`.
 - `managed-settings.json` is installed as a root-owned **copy**
