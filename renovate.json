@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/configuration-options.json",
   "extends": ["github>KevinDeBenedetti/renovate-config"],
-  "description": "The shared preset (KevinDeBenedetti/renovate-config) brings Renovate's best practices, the Monday-morning window, the 3-day release age, the prek.toml hook revs, the labels, and the rule leaving the github-workflows pins to its release propagation. Only this repository's own rules follow: its extra pin formats, its checksum-pinned tools and its kubectl channel. The prek hooks and the proto toolchain join the preset's weekly pull requests: non-major updates automerged, majors in one to review.",
+  "description": "The shared preset (KevinDeBenedetti/renovate-config) brings Renovate's best practices, the Monday-morning window, the 3-day release age, the prek.toml hook revs, the labels, and the rule that sets no release age for KevinDeBenedetti/github-workflows, whose pins move in the weekly groups. Only this repository's own rules follow: its extra pin formats, its checksum-pinned tools and its kubectl channel. The prek hooks and the proto toolchain join the preset's weekly pull requests: non-major updates automerged, majors in one to review.",
   "customManagers": [
     {
       "customType": "regex",
