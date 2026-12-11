@@ -1,7 +1,7 @@
 {
   "$comment": "Single source of the agent guardrails' denied commands and secret paths. scripts/gen-guardrails.sh --write renders them into config/claude/settings.json, config/claude/managed-settings.json, config/opencode/opencode.json and config/copilot/hooks/agent-guard.sh; --check (tests/guardrails.bats) fails when a target differs. Paths: `**/<name>` is a file name in any directory, `~/<path>` a path under HOME, a trailing `/**` everything under a directory.",
   "commands": {
-    "$comment": "deny: the commands no agent may run; ask: the ones it runs only once confirmed. One group per reason. `words` is a whole command (`X` and `X <args>`), `withArgs` a command with arguments only (`X <args>`), `prefixes` a command prefix (`X*`); Claude and OpenCode also get the `rtk X` twin of each. `managed`: denied by the managed policy too. `flagsBeforeVerb`: the Copilot guard also matches options between the program and the rest (`kubectl -n x delete`). `copilot: \"hand-written\"`: the guard's match for this group is written by hand (it skips git's value-taking options). Rules the tools express differently, as the Kubernetes Secret reads, stay hand-written in the targets.",
+    "$comment": "deny: the commands no agent may run; ask: the ones it runs only once confirmed. One group per reason. `words` is a whole command (`X` and `X <args>`), `withArgs` a command with arguments only (`X <args>`), `prefixes` a command prefix (`X*`); Claude and OpenCode also get the `rtk X` twin of each. `managed`: denied by the managed policy too. `flagsBeforeVerb`: the Copilot guard also matches options between the program and the rest (`kubectl -n x delete`). `claudeFlags`: Claude asks only when one of these options follows the command, first or later (`X <option>*`, `X * <option>*`), its value joined or not (`-XPOST`); its auto mode classifier reviews the rest, so OpenCode and Copilot, which have none, keep the group's other patterns. A boolean shorthand clusters with the next option: `gh api`'s only one, `-i`, is listed for `-iX DELETE`. `copilot: \"hand-written\"`: the guard's match for this group is written by hand (it skips git's value-taking options). Rules the tools express differently, as the Kubernetes Secret reads, stay hand-written in the targets.",
     "deny": [
       {
         "reason": "git commit/push are done by the owner",
@@ -51,7 +51,8 @@
       {
         "reason": "applying or destroying infrastructure needs confirmation",
         "prefixes": ["terraform apply", "terraform destroy"],
-        "managed": true
+        "managed": true,
+        "flagsBeforeVerb": true
       },
       {
         "reason": "merging a pull request needs confirmation",
@@ -64,7 +65,15 @@
       },
       {
         "reason": "gh api needs confirmation (it can call any write endpoint)",
-        "withArgs": ["gh api"]
+        "withArgs": ["gh api"],
+        "claudeFlags": {
+          "gh api": ["-X", "--method", "-f", "--raw-field", "-F", "--field", "--input", "-i"]
+        }
+      },
+      {
+        "reason": "gh auth status needs confirmation (--show-token prints the token)",
+        "words": ["gh auth status"],
+        "managed": true
       }
     ]
   },

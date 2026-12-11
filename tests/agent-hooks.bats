@@ -134,9 +134,12 @@ run_path_hook() {
   done
 }
 
-@test "agent-guard asks before gh api and kubectl config view" {
+@test "agent-guard asks before gh api, gh auth status and kubectl config view" {
   local guard="bash '$CONFIG_DIR/copilot/hooks/agent-guard.sh'" GH=gh
   run run_hook "$guard" "$GH api repos/o/r"
+  assert_output --partial '"ask"'
+  # --show-token prints the token, wherever it stands among the options.
+  run run_hook "$guard" "$GH auth status -h github.com --show-token"
   assert_output --partial '"ask"'
   run run_hook "$guard" "$K config view"
   assert_output --partial '"ask"'
@@ -182,10 +185,11 @@ guard_decision() {
   # command line holding the guarded words literally.
   local GH=gh TF=terraform c
   assert_equal "$(guard_decision "$(jq -n --arg c "$GH repo delete o/r --yes" '{tool_input: {command: $c}}')")" deny
-  for c in "$TF apply" "$TF destroy -auto-approve" "$GH pr merge 12 --squash"; do
+  # Options may come before the verb: `-chdir` runs a plan or an apply elsewhere.
+  for c in "$TF apply" "$TF destroy -auto-approve" "$TF -chdir=infra apply" "$GH pr merge 12 --squash"; do
     assert_equal "$(guard_decision "$(jq -n --arg c "$c" '{tool_input: {command: $c}}')")" ask
   done
-  for c in "$TF plan" "$GH pr view 12"; do
+  for c in "$TF plan" "$TF -chdir=infra plan -destroy" "$GH pr view 12"; do
     assert_equal "$(guard_decision "$(jq -n --arg c "$c" '{tool_input: {command: $c}}')")" ""
   done
 }

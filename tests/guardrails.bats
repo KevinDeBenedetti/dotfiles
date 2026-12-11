@@ -133,6 +133,42 @@ guard_decision() {
   assert_equal "$(guard_decision "gh release view v1")" ""
 }
 
+# claude_asks <settings file> <command line>: "true" when a Bash ask rule of
+# the file matches the line, read as Claude Code reads it (a `*` stands for
+# any text, the rest is literal).
+claude_asks() {
+  jq -r --arg c "$2" '[.permissions.ask[] | capture("^Bash\\((?<p>.*)\\)$").p
+    | "^" + (gsub("(?<x>[.+?^${}()|\\[\\]\\\\])"; "\\\(.x)") | gsub("\\*"; ".*")) + "$"]
+    | any(.[]; . as $re | $c | test($re))' "$1"
+}
+
+@test "Claude asks before gh api only with a write option, OpenCode and Copilot on every call" {
+  # Claude's classifier reviews a gh api without one (a GET); OpenCode and
+  # Copilot have none behind their rules. Built at runtime, as above.
+  local GH=gh c f="$COPY/config/claude/settings.json"
+  GUARDRAILS_ROOT="$COPY" run "$GEN" --write
+  assert_success
+  # The blanket rule goes, rtk twin included: an ask beats every allow.
+  run jq -e --arg r "Bash($GH api *)" --arg t "Bash(rtk $GH api *)" \
+    '.permissions.ask | (index($r) | not) and (index($t) | not)' "$f"
+  assert_success
+  for c in "$GH api -X DELETE repos/o/r" "$GH api repos/o/r/pulls/1/merge -X PUT" \
+    "$GH api repos/o/r -XDELETE" "$GH api --method=PATCH repos/o/r" "$GH api repos/o/r --method POST" \
+    "$GH api repos/o/r/issues -f title=x" "$GH api graphql -fquery=x" "$GH api repos/o/r -F n=1" \
+    "$GH api repos/o/r --field n=1" "$GH api repos/o/r --raw-field t=x" "$GH api repos/o/r --input body.json" \
+    "$GH api -iX DELETE repos/o/r" "$GH api repos/o/r -if t=x" "rtk $GH api repos/o/r -X DELETE"; do
+    assert_equal "$c: $(claude_asks "$f" "$c")" "$c: true"
+  done
+  for c in "$GH api repos/o/r" "$GH api repos/o/r/pulls/1/comments --paginate" \
+    "$GH api repos/o/dot-files/contents/x" "$GH api repos/o/r -H 'Accept: application/vnd.github.raw'" \
+    "$GH api repos/o/r --jq .full_name" "rtk $GH api repos/o/r/actions/runs -q .total_count"; do
+    assert_equal "$c: $(claude_asks "$f" "$c")" "$c: false"
+  done
+  run jq -r --arg r "$GH api *" '.permission.bash[$r]' "$COPY/config/opencode/opencode.json"
+  assert_output ask
+  assert_equal "$(guard_decision "$GH api repos/o/r")" ask
+}
+
 @test "the managed policy denies only the commands marked managed" {
   local G=git K=kubectl
   run jq -e --arg c "Bash($G commit)" --arg r "Bash(rtk $G credential*)" \

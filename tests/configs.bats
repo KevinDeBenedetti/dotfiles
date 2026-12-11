@@ -266,11 +266,15 @@ profile_value() {
   done
 }
 
-@test "gh is allowed read-only: no blanket gh *, gh api asks, token dumps denied" {
+@test "gh is allowed read-only: no blanket gh *, gh api writes ask, token dumps denied" {
   run jq -e '.permissions.allow | index("Bash(gh *)")' "$CONFIG_DIR/claude/settings.json"
   assert_failure
-  run jq -e '.permissions.ask | index("Bash(gh api *)")' "$CONFIG_DIR/claude/settings.json"
+  # Claude asks before a gh api that sets a method or a body only; its
+  # classifier reviews the others. OpenCode asks before every gh api.
+  run jq -e '.permissions.ask | (index("Bash(gh api *)") | not) and index("Bash(gh api * -X*)") and index("Bash(rtk gh api -f*)")' "$CONFIG_DIR/claude/settings.json"
   assert_success
+  run jq -r '.permission.bash["gh api *"]' "$CONFIG_DIR/opencode/opencode.json"
+  assert_output "ask"
   for r in "Bash(gh auth token*)" "Bash(git credential*)"; do
     for f in settings managed-settings; do
       run jq -e --arg r "$r" '.permissions.deny | index($r)' "$CONFIG_DIR/claude/$f.json"
@@ -445,6 +449,23 @@ profile_value() {
         [[ $'\n'"$rules"$'\n' == *$'\n'"$mirror"$'\n'* ]] || { echo "missing in $f.json $list: $mirror" >&2; return 1; }
       done <<< "$rules"
     done
+  done
+}
+
+@test "every rtk rule has its plain rule in the same list (allow, ask and deny)" {
+  # The other way round: a twin left behind when its rule goes keeps the rule
+  # alive. rtk runs a command it has no filter for as is (`rtk sh -c …`), and
+  # the hook rewrites `npx x` into `rtk npx x`, which `Bash(rtk npx *)` approves.
+  local f
+  for f in settings managed-settings; do
+    run jq -r --arg f "$f" '.permissions | to_entries[] | select(.key | IN("allow", "ask", "deny"))
+      | .key as $list | .value as $rules | $rules[] | select(startswith("Bash(rtk "))
+      | (if . == "Bash(rtk read *)" then ["Bash(cat *)", "Bash(head *)", "Bash(tail *)"]
+         else [sub("^Bash\\(rtk "; "Bash(")] end) as $plain
+      | select([$plain[] | . as $p | $rules | index([$p])] | any(. != null) | not)
+      | "\($f).json \($list): \(.) has no plain rule"' "$CONFIG_DIR/claude/$f.json"
+    assert_success
+    assert_output ""
   done
 }
 
@@ -1274,18 +1295,20 @@ todo_layout() {
   assert_success
 }
 
-@test "agents may comment on, label and create issues, in claude and opencode alike" {
+@test "claude leaves issue writes to its classifier, opencode pre-approves those of /next-issue" {
+  # /next-issue reads issues of a public repository: in Claude Code no allow
+  # rule approves an issue write, so the auto mode classifier reviews each one.
   local verb
-  for verb in comment edit create; do
-    run jq -e --arg c "Bash(gh issue $verb *)" '.permissions.allow | index($c)' "$CONFIG_DIR/claude/settings.json"
+  for verb in comment edit create close delete; do
+    run jq -e --arg v "$verb" '.permissions.allow | map(select(test("gh issue " + $v))) | length == 0' "$CONFIG_DIR/claude/settings.json"
     assert_success
+  done
+  for verb in comment edit create; do
     run jq -r --arg c "gh issue $verb *" '.permission.bash[$c]' "$CONFIG_DIR/opencode/opencode.json"
     assert_output "allow"
   done
   # Closing and deleting stay behind a confirmation (no allow rule).
   for verb in close delete; do
-    run jq -e --arg v "$verb" '.permissions.allow | map(select(test("gh issue " + $v))) | length == 0' "$CONFIG_DIR/claude/settings.json"
-    assert_success
     run jq -r --arg c "gh issue $verb *" '.permission.bash[$c]' "$CONFIG_DIR/opencode/opencode.json"
     assert_output "null"
   done

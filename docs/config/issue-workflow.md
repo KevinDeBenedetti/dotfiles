@@ -199,10 +199,13 @@ findings stay in the chat, as above. Label the issues you want
 
 ## Guardrails
 
-Agents may read, comment on, label and create issues (`gh issue view`, `list`,
-`comment`, `edit`, `create`, and `gh label list`), in
-`config/claude/settings.json` and `config/opencode/opencode.json` alike.
-Closing or deleting an issue has no allow rule, so it asks first.
+Agents may read issues (`gh issue view`, `list`, and `gh label list`) in
+`config/claude/settings.json` and `config/opencode/opencode.json` alike. Their
+writes differ: OpenCode pre-approves those `/next-issue` makes (`gh issue
+comment`, `edit`, `create`), while Claude Code has no allow rule for them, so
+its auto mode classifier reviews each one: the issues it reads are public
+text. Closing or deleting an issue has no allow rule in either: OpenCode asks
+first, and Claude Code's classifier reviews it.
 
 ::: tip
 In the Claude Code sandbox on macOS, `gh` fails with

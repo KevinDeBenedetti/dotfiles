@@ -48,10 +48,11 @@ User-level Claude Code settings and the system-wide managed policy.
 >
 > To add a rule, edit the source, not the targets: a command goes in a group of
 > `commands.deny` or `commands.ask` (one group per reason: `words` for a whole
-> command, `withArgs` for a command with arguments, `prefixes` for a prefix),
-> a path in `secrets`. The `$comment`s of the file give every key. Then run
-> `scripts/gen-guardrails.sh --write`, re-install the managed policy
-> (`scripts/install-managed-settings.sh`) and `make test`. Agents may not
+> command, `withArgs` for a command with arguments, `prefixes` for a prefix;
+> `claudeFlags` narrows a group to the commands given one of its options, in
+> Claude only), a path in `secrets`. The `$comment`s of the file give every
+> key. Then run `scripts/gen-guardrails.sh --write`, re-install the managed
+> policy (`scripts/install-managed-settings.sh`) and `make test`. Agents may not
 > write the Claude files: the owner runs `--write`.
 
 ## Project instructions (`AGENTS.md` / `CLAUDE.md`)
@@ -123,18 +124,30 @@ so neither the classifier nor a prompt is involved, and hard denies:
 - `gh auth token`, `git credential …` (print stored tokens) and
   `kubectl get secret(s)`
 
-`gh` is pre-approved for read-only subcommands (`gh pr view`, `gh run list`,
-…), plus the three issue writes [`/next-issue`](./issue-workflow.md) needs:
-`gh issue comment`, `gh issue edit` and `gh issue create`. Closing or deleting
-an issue is not among them. These ask first: `gh api` (it can push, merge or delete
-through the REST API), `gh pr merge`, `terraform apply` / `destroy` and
-`kubectl config view`.
+`gh` is pre-approved for read-only subcommands only (`gh pr view`,
+`gh run list`, …). Its writes, the issue writes of
+[`/next-issue`](./issue-workflow.md) included, go to the classifier: that
+command reads issues of a public repository, and the classifier blocks a write
+the request did not ask for. A `gh api` call asks first when it sets a method
+or a body (`-X` / `--method`, `-f` / `--raw-field`, `-F` / `--field`,
+`--input`, or `-i`, which clusters with them as in `-iX DELETE`): through the
+REST API it can push, merge or delete. A plain `gh api` GET goes to the
+classifier, like any `gh` command no rule names; OpenCode and Copilot, which
+have no classifier behind their rules, ask before every `gh api`. These ask first too:
+`gh pr merge`, `gh auth status` (`--show-token` prints the token),
+`terraform apply` / `destroy` and `kubectl config view`.
+`terraform` is pre-approved for `fmt`, `validate`, `plan`, `state list`,
+`providers` and `version` only: any other subcommand goes to the classifier,
+`terraform -chdir=<dir> apply` included, which the `terraform apply*` ask rule
+does not match.
 
 The `rtk hook claude` hook rewrites many commands before the rules are matched
 (`git status` → `rtk git status`, `cat f` → `rtk read f`, `gh api …` →
 `rtk gh api …`), so every Bash rule has an `rtk` twin in the same list
-(`Bash(rtk git *)`, `Bash(rtk gh api *)` in ask, `Bash(rtk git push *)` in
-deny, …); `tests/configs.bats` enforces it. OpenCode gets the same rewrite
+(`Bash(rtk git *)`, `Bash(rtk gh api * -X*)` in ask, `Bash(rtk git push *)` in
+deny, …); `tests/configs.bats` enforces it both ways. A twin left behind when
+its rule goes still approves the command: rtk runs a command it has no filter
+for as is (`rtk sh -c …`). OpenCode gets the same rewrite
 from the `rtk.ts` plugin (`config/opencode/plugins/rtk.ts`, copied from
 upstream at the installed rtk version), and Copilot from the `rtk-rewrite`
 hook (see [VS Code](./vscode.md#rtk-rewrite)). In OpenCode,

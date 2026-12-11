@@ -108,18 +108,20 @@ two in sync.
 Copilot follows the same hard rules as Claude Code (`config/claude/settings.json`
 is the reference) and OpenCode (`config/opencode/opencode.json`):
 
-| Rule                                                                      | Copilot mechanism                                       |
-| ------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `git commit` / `git push` / `gh repo delete` blocked                      | `agent-guard` hook → `deny`                             |
-| `gh auth token`, `git credential`, `kubectl get secret`                   | `agent-guard` hook → `deny`                             |
-| `kubectl` read-only (mutating verbs blocked)                              | `agent-guard` hook → `deny`; read verbs auto-approved   |
-| `terraform apply/destroy`, `gh pr merge`, `gh api`, `kubectl config view` | `agent-guard` hook → `ask`                              |
-| Secrets never read/written (`.env.example` allowed)                       | `agent-guard` hook → `deny` + edits never auto-approved |
+| Rule                                                                                        | Copilot mechanism                                       |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `git commit` / `git push` / `gh repo delete` blocked                                        | `agent-guard` hook → `deny`                             |
+| `gh auth token`, `git credential`, `kubectl get secret`                                     | `agent-guard` hook → `deny`                             |
+| `kubectl` read-only (mutating verbs blocked)                                                | `agent-guard` hook → `deny`; read verbs auto-approved   |
+| `terraform apply/destroy`, `gh pr merge`, `gh api`, `gh auth status`, `kubectl config view` | `agent-guard` hook → `ask`                              |
+| Secrets never read/written (`.env.example` allowed)                                         | `agent-guard` hook → `deny` + edits never auto-approved |
 
 The command checks and the secret paths between the `# >>>` / `# <<<` markers
 of `agent-guard.sh` are generated from `config/agents/guardrails.json`: add a
 rule there and run `scripts/gen-guardrails.sh --write` (see
-[Claude Code](./claude-code.md)). The `git commit` / `git push` match, which
+[Claude Code](./claude-code.md)). A group marked `flagsBeforeVerb` also
+matches options before the verb (`kubectl -n x delete`,
+`terraform -chdir=infra apply`). The `git commit` / `git push` match, which
 skips git's value-taking options, and the Secret reads stay hand-written.
 
 Secrets = `.env`, `.env.*`, `*.env`, `*.pem`, `*.key`, everything under
