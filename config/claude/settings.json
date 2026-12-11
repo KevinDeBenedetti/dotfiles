@@ -567,8 +567,8 @@
     "anthropic-skills:skill-creator": "user-invocable-only",
     "anthropic-skills:web-artifacts-builder": "user-invocable-only",
     "anthropic-skills:xlsx": "user-invocable-only",
-    "context7-mcp": "user-invocable-only",
-    "langfuse": "user-invocable-only",
+    "context7-mcp": "off",
+    "langfuse": "off",
     "mattpocock-skills:code-review": "user-invocable-only",
     "mattpocock-skills:codebase-design": "user-invocable-only",
     "mattpocock-skills:diagnosing-bugs": "user-invocable-only",
@@ -578,7 +578,8 @@
     "mattpocock-skills:prototype": "user-invocable-only",
     "mattpocock-skills:research": "user-invocable-only",
     "mattpocock-skills:tdd": "user-invocable-only",
-    "mattpocock-skills:writing-for-agents": "user-invocable-only"
+    "mattpocock-skills:writing-for-agents": "user-invocable-only",
+    "reverse-engineer-anything": "off"
   },
   "hooks": {
     "PreToolUse": [
@@ -653,8 +654,10 @@
     ]
   },
   "enabledPlugins": {
-    "hyperframes@hyperframes": true,
-    "mattpocock-skills@claude-plugins-official": true
+    "hyperframes@hyperframes": false,
+    "mattpocock-skills@claude-plugins-official": true,
+    "context7@synced": false,
+    "engineering@synced": false
   },
   "extraKnownMarketplaces": {
     "hyperframes": {
