@@ -121,6 +121,9 @@ link_shared_configs() {
   mkdir -p "$HOME/.config/git"
   link_with_backup "$config_dir/git/ignore" "$HOME/.config/git/ignore"
 
+  # Starship prompt (its default location; .zshrc starts it when installed)
+  link_with_backup "$config_dir/starship/starship.toml" "$HOME/.config/starship.toml"
+
   # SSH client config. The drop-in dir ~/.ssh/config.d/ holds ALL host-specific
   # entries (infra hosts with real IPs, internal servers) as LOCAL UNVERSIONED
   # files — nothing in there is tracked by the repo. We only create the empty

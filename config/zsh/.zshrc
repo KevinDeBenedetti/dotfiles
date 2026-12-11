@@ -83,6 +83,10 @@ export COMPLETION_DIR=$HOME/.oh-my-zsh/completions
 
 source $ZSH/oh-my-zsh.sh
 
+# Starship prompt (config/starship/starship.toml), in place of the oh-my-zsh
+# theme above, which stays where starship is not installed.
+(( $+commands[starship] )) && eval "$(starship init zsh)"
+
 # aliases
 (( $+commands[gsed] )) && alias sed=gsed
 alias cs="cheat_glow"
