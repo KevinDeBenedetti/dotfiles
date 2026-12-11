@@ -834,8 +834,13 @@ setup() {
 }
 
 @test "the prek github-workflows hooks run the version CI runs" {
-  # github-workflows' propagate-release job moves both together (since its
-  # v0.55.0); Renovate is off for that package.
+  # Both pins move together: in the bump/github-workflows pull request of
+  # github-workflows' propagate-release job (since its v0.55.0), and in
+  # Renovate's weekly one. They pin the same release of one package, so a new
+  # release is the same update type for both, and the groups of the preset
+  # (KevinDeBenedetti/renovate-config, default.json) match on update type
+  # only: renovate/all-non-major, or renovate/major-all for a major.
+  # renovate.json has no rule of its own for that package.
   local ci prek
   ci=$(grep -o 'github-workflows/.github/workflows/ci-shell.yml@[0-9a-f]\{40\} # v[0-9.]*' "$REPO_ROOT/.github/workflows/ci-cd.yml" | head -n1 | sed 's/.*# //')
   prek=$(sed -n '/KevinDeBenedetti\/github-workflows"$/,/^rev = /s/^rev = "\(.*\)"$/\1/p' "$REPO_ROOT/prek.toml")
