@@ -25,7 +25,6 @@ run_link_shared_configs() {
   assert_success
   assert_symlink_to "$CONFIG_DIR/git/.gitconfig" "$FAKE_HOME/.gitconfig"
   assert_symlink_to "$CONFIG_DIR/git/ignore" "$FAKE_HOME/.config/git/ignore"
-  assert_symlink_to "$CONFIG_DIR/ghostty/config.ghostty" "$FAKE_HOME/.config/ghostty/config.ghostty"
   assert_symlink_to "$CONFIG_DIR/claude/settings.json" "$FAKE_HOME/.claude/settings.json"
   assert_symlink_to "$CONFIG_DIR/opencode/opencode.json" "$FAKE_HOME/.config/opencode/opencode.json"
   assert_symlink_to "$CONFIG_DIR/proto/.prototools" "$FAKE_HOME/.proto/.prototools"

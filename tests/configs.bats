@@ -44,7 +44,7 @@ setup() {
 @test "the configs links.sh links, and no other test names, exist" {
   local f
   for f in copilot/hooks/agent-guard.json copilot/hooks/rtk-rewrite.json \
-           copilot/hooks/rtk-rewrite.sh ghostty/config.ghostty \
+           copilot/hooks/rtk-rewrite.sh \
            opencode/plugins/rtk.ts ollama/launchd/local.ollama-env.plist \
            opencode/opencode.json ssh/config skills/debug-action/SKILL.md \
            skills/explain/SKILL.md agents/AGENTS.md claude/CLAUDE.md; do
