@@ -26,13 +26,29 @@ Terminal.app keeps its profiles in its own preferences (`com.apple.Terminal`),
 so they are imported, not linked. The `-d` step of `os/macos/init.sh` calls
 `install_terminal_profiles` (`os/helpers/terminal.sh`):
 
-- each profile Terminal.app does not have yet is opened with `open -g`, the
-  way Finder imports a `.terminal` file, which also opens a window with it;
+- the preferences are exported (`defaults export`), each profile
+  Terminal.app does not have yet is merged into them with PlistBuddy, and they
+  are imported back (`defaults import`);
 - `Catppuccin Mocha` becomes the default and the startup profile
   (`Default Window Settings` and `Startup Window Settings`).
 
-A profile Terminal.app already has is left as is. To take a regenerated one,
-delete it in Terminal > Settings > Profiles, then run the step again.
+Opening a `.terminal` file is no import: Terminal.app opens a window with the
+profile and does not keep it.
+
+::: warning
+Terminal.app writes its preferences back when it quits, over anything written
+meanwhile. While it runs, the step installs nothing and prints the command to
+run once it is quit (cmd+Q), from another terminal such as VS Code's:
+
+```sh
+bash os/helpers/terminal.sh "$PWD/config"
+```
+
+:::
+
+A profile Terminal.app already has is left as is, with the settings changed in
+it. To take a regenerated one, delete it in Terminal > Settings > Profiles,
+then run the step again.
 
 ::: tip
 Terminal.app cannot follow the macOS light and dark appearance by itself: pick
