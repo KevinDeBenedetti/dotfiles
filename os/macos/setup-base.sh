@@ -50,6 +50,9 @@ install_lite_setup() {
   # the dotfiles are linked); on a machine already linked, `git diff` the
   # linked config/git/.gitconfig afterwards.
   install_cask git-credential-manager
+
+  # The Nerd Font of the Terminal.app profiles (config/terminal/)
+  install_cask font-jetbrains-mono-nerd-font
 }
 
 install_additional_setup() {

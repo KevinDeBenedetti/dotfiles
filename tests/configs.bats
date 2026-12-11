@@ -52,6 +52,34 @@ setup() {
   done
 }
 
+# profile_value <file> <key>: the value of a top-level string, integer or real
+# key of a .terminal profile (an XML plist), read without plutil so that it
+# runs on Linux too.
+profile_value() {
+  awk -v key="<key>$2</key>" '$0 ~ key { getline; gsub(/^[ \t]*<[a-z]+>|<\/[a-z]+>[ \t]*$/, ""); print; exit }' "$1"
+}
+
+@test "config/terminal holds the Catppuccin Terminal.app profiles, named as their file" {
+  local pair flavour name
+  for pair in "latte:Catppuccin Latte" "mocha:Catppuccin Mocha"; do
+    flavour="${pair%%:*}" name="${pair#*:}"
+    assert_file_exists "$CONFIG_DIR/terminal/catppuccin-$flavour.terminal"
+    run profile_value "$CONFIG_DIR/terminal/catppuccin-$flavour.terminal" name
+    assert_output "$name"
+    run profile_value "$CONFIG_DIR/terminal/catppuccin-$flavour.terminal" type
+    assert_output "Window Settings"
+  done
+}
+
+@test "the Terminal.app profiles are valid plists" {
+  command -v plutil >/dev/null || skip "plutil is macOS-only"
+  local f
+  for f in "$CONFIG_DIR"/terminal/*.terminal; do
+    run plutil -lint "$f"
+    assert_success
+  done
+}
+
 @test "config/vscode/settings.json exists" {
   assert_file_exists "$CONFIG_DIR/vscode/settings.json"
 }
