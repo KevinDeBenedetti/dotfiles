@@ -1,0 +1,61 @@
+# Starship prompt, linked to ~/.config/starship.toml by os/helpers/links.sh
+# and started by config/zsh/.zshrc when starship is installed. Options:
+# https://starship.rs/config/
+#
+# The prompt of the kevin-de-benedetti oh-my-zsh theme (directory, git branch,
+# a ❯ that turns red after a failed command, the time on the right), plus the
+# kube context and namespace, and how long a slow command took.
+
+"$schema" = "https://starship.rs/config-schema.json"
+
+add_newline = false
+
+format = """
+$directory\
+$git_branch\
+$git_status\
+$kubernetes\
+$cmd_duration\
+$character"""
+
+right_format = "$time"
+
+[directory]
+style = "bold cyan"
+truncation_length = 3
+truncate_to_repo = true
+
+[git_branch]
+format = "[\\($branch\\)]($style) "
+style = "bold blue"
+
+[git_status]
+style = "yellow"
+
+# On everywhere, not only in a directory with manifests: kubectl acts on the
+# current context wherever it runs.
+[kubernetes]
+disabled = false
+format = "[$symbol$context( \\($namespace\\))]($style) "
+symbol = "☸ "
+style = "bold purple"
+
+# A context whose name holds "prod" stands out in red.
+[[kubernetes.contexts]]
+context_pattern = ".*prod.*"
+style = "bold red"
+
+[cmd_duration]
+min_time = 2_000
+format = "[$duration]($style) "
+style = "yellow"
+
+[character]
+success_symbol = "[❯](bold green)"
+error_symbol = "[❯](bold red)"
+
+[time]
+disabled = false
+time_format = "%H:%M"
+format = "[$time]($style)"
+style = "bright-black"

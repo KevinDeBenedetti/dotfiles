@@ -82,6 +82,7 @@ Core CLI tools installed via Homebrew. Split into lite (always) and additional (
 | [`kubectl`](https://kubernetes.io/docs/reference/kubectl/)                        | Kubernetes command-line client                                          |
 | [`rtk`](https://github.com/rtk-ai/rtk)                                            | Compresses command output for AI agents (hooked into the three tools)   |
 | [`sshs`](https://github.com/quantumsheep/sshs)                                    | Interactive SSH host selector (reads `~/.ssh/config`)                   |
+| [`starship`](https://starship.rs)                                                 | Shell prompt with the kube context (`config/starship/`)                 |
 | [`terraform`](https://developer.hashicorp.com/terraform)                          | Infrastructure as code, from the `hashicorp/tap` tap                    |
 | `tree`                                                                            | Directory tree visualizer                                               |
 | `watch`                                                                           | Repeat a command at intervals                                           |
@@ -169,6 +170,7 @@ Running `-d` symlinks (or copies) config files from the repository into `$HOME`.
 | `config/zsh/.zshrc`             | `~/.zshrc`                                                    | symlink¹ |
 | `config/git/.gitconfig`         | `~/.gitconfig`                                                | symlink  |
 | `config/git/ignore`             | `~/.config/git/ignore`                                        | symlink  |
+| `config/starship/starship.toml` | `~/.config/starship.toml`                                     | symlink  |
 | `config/terminal/*.terminal`    | Terminal.app profiles (`com.apple.Terminal`)                  | import⁴  |
 | `config/proto/.prototools`      | `~/.proto/.prototools`                                        | symlink  |
 | `config/oh-my-zsh/*.zsh-theme`  | `~/.oh-my-zsh/custom/themes/`                                 | symlink  |

@@ -315,6 +315,7 @@ Running `-d` symlinks (or copies) config files from the repository into `$HOME`.
 | `config/zsh/.zshrc`             | `~/.zshrc`                                | symlink¹ |
 | `config/git/.gitconfig`         | `~/.gitconfig`                            | symlink  |
 | `config/git/ignore`             | `~/.config/git/ignore`                    | symlink  |
+| `config/starship/starship.toml` | `~/.config/starship.toml`                 | symlink  |
 | `config/proto/.prototools`      | `~/.proto/.prototools`                    | symlink  |
 | `config/oh-my-zsh/*.zsh-theme`  | `~/.oh-my-zsh/custom/themes/`             | symlink  |
 | `config/shell/*`                | `~/.config/dotfiles/`                     | symlink  |

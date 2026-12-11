@@ -4,7 +4,9 @@ title: Oh My Zsh Theme
 
 # Oh My Zsh Theme
 
-A minimal custom Oh My Zsh theme with git integration.
+A minimal custom Oh My Zsh theme with git integration. It is the prompt where
+`starship` is not installed; elsewhere [Starship](./starship.md) replaces it,
+with the same layout and the kube context.
 
 ## Location
 

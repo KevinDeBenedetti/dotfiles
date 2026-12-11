@@ -30,7 +30,9 @@ Zsh shell configuration installed as `~/.zshrc`.
 ZSH_THEME="kevin-de-benedetti"
 ```
 
-See [Oh My Zsh theme](./oh-my-zsh.md) for details.
+See [Oh My Zsh theme](./oh-my-zsh.md) for details. Where `starship` is
+installed, `.zshrc` starts it after Oh My Zsh and its prompt replaces the
+theme's: see [Starship](./starship.md).
 
 ## Plugins
 

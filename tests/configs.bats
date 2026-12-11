@@ -44,7 +44,7 @@ setup() {
 @test "the configs links.sh links, and no other test names, exist" {
   local f
   for f in copilot/hooks/agent-guard.json copilot/hooks/rtk-rewrite.json \
-           copilot/hooks/rtk-rewrite.sh \
+           copilot/hooks/rtk-rewrite.sh starship/starship.toml \
            opencode/plugins/rtk.ts ollama/launchd/local.ollama-env.plist \
            opencode/opencode.json ssh/config skills/debug-action/SKILL.md \
            skills/explain/SKILL.md agents/AGENTS.md claude/CLAUDE.md; do
@@ -624,6 +624,21 @@ profile_value() {
 
 @test ".zshrc sources oh-my-zsh" {
   run grep -q 'source $ZSH/oh-my-zsh.sh' "$CONFIG_DIR/zsh/.zshrc"
+  assert_success
+}
+
+@test ".zshrc starts Starship after oh-my-zsh, only when it is installed" {
+  # Without starship (Debian, a fresh Mac) the oh-my-zsh theme stays.
+  run grep -nE '^\(\( \$\+commands\[starship\] \)\) && eval "\$\(starship init zsh\)"$' "$CONFIG_DIR/zsh/.zshrc"
+  assert_success
+  local init omz
+  init=${output%%:*}
+  omz=$(grep -n 'source $ZSH/oh-my-zsh.sh' "$CONFIG_DIR/zsh/.zshrc" | cut -d: -f1)
+  [ "$init" -gt "$omz" ]
+}
+
+@test "the macOS base profile installs starship" {
+  run grep -nE '^\s+starship \\?$' "$REPO_ROOT/os/macos/setup-base.sh"
   assert_success
 }
 
