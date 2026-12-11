@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.25.0](https://github.com/KevinDeBenedetti/dotfiles/compare/v0.24.0...v0.25.0) (2026-12-11)
+
+
+### Features
+
+* **settings:** ask before gh api only when it writes, and before gh auth status ([e1ebf28](https://github.com/KevinDeBenedetti/dotfiles/commit/e1ebf2874273ed83f5adeea756b1efaedcb64a54))
+* **terminal:** add Catppuccin Terminal.app profiles ([1f9b081](https://github.com/KevinDeBenedetti/dotfiles/commit/1f9b08152db0f3aa7309790afaec795bdd03b023))
+* **zsh:** add a Starship prompt with the kube context ([dcc839a](https://github.com/KevinDeBenedetti/dotfiles/commit/dcc839afb94cf4552373a132002f160f4c859110))
+
+
+### Bug Fixes
+
+* **terminal:** import the profiles through defaults while Terminal.app is quit ([275fe85](https://github.com/KevinDeBenedetti/dotfiles/commit/275fe85b58aec44a52881d6d5ee1b4c26196d96c))
+
 ## [0.24.0](https://github.com/KevinDeBenedetti/dotfiles/compare/v0.23.0...v0.24.0) (2026-12-03)
 
 
