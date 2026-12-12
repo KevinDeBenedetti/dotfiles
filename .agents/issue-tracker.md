@@ -21,7 +21,10 @@ never filed.
   `gh issue view <number> --json number,title,body,labels,comments`.
 - **List issues**: `gh issue list --state open --json number,title,labels`
   with the `--label` filter that fits.
-- **Sub-issue**: put `Part of #<parent>` at the top of the child body.
+- **Levels and sub-issues**: features, user stories and tasks, filed as the
+  `next-issue` skill's `hierarchy.md` says.
+- **Issue types**: the repository lists `Feature`, `Task` and `Bug`; pass
+  `--type` next to the kind label. A user story has no type.
 - **Comment**: `gh issue comment <number> --body-file <path>`, as above.
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` /
   `--remove-label "..."` (see `triage-labels.md`).

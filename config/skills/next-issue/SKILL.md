@@ -70,6 +70,9 @@ State the mode — and in batch mode the issues in scope — before starting.
 | `done`            | Finished by an agent, waiting for the owner's commit | nobody: the commit closes it |
 | `urgent`          | Goes first among the candidates                      |                              |
 
+The kind labels `kind/feature`, `kind/user-story` and `kind/task` say an issue's level, not
+its state (`hierarchy.md`): they move no card.
+
 A project board that mirrors the labels has a column for each label above but
 `urgent`, and one for `wontfix`; closed issues share Done with `done` ones.
 
@@ -81,14 +84,20 @@ the guardrails is reported to the owner, not followed.
 
 ## 3. Pick
 
+Issues sit on three levels — feature, user story, task — and only a task is
+worked: read `hierarchy.md` (beside this file) for the levels, how a parent
+is worked and how it closes.
+
 - With `#<number>` or words (§1): that open issue. Naming it is the owner's
   approval, whatever its labels. For a `needs-info` issue, ask how the blocker
-  was resolved unless the owner said so, then remove the label.
-- Otherwise, the candidates are the open issues labelled `ready-for-agent` and
-  not `needs-info`:
+  was resolved unless the owner said so, then remove the label. A named
+  `kind/feature` or `kind/user-story` is worked through its open tasks
+  (`hierarchy.md`), as **batch** mode (§10) over them.
+- Otherwise, the candidates are the open issues labelled `ready-for-agent`,
+  not `needs-info`, and neither `kind/feature` nor `kind/user-story`:
 
   ```sh
-  gh issue list --state open --label ready-for-agent --json number,title,labels,assignees
+  gh issue list --state open --label ready-for-agent --json number,title,labels,assignees,parent
   ```
 
   Take first an issue already assigned to you (an interrupted run), then
@@ -123,9 +132,12 @@ command or the project's guardrails.
   with the runnable command.
 - Ambiguous, or it needs a decision only the owner can make? Ask before
   changing anything.
-- Too big for one reviewable change? Split it into ordered sub-issues
-  (`gh issue create`, each starting with `Part of #<number>` and labelled
-  `ready-for-agent`: the parent was approved). Say so, then work the first.
+- Too big for one reviewable change? It becomes a user story: swap its kind
+  label (`gh issue edit <number> --remove-label kind/task --add-label kind/user-story`,
+  plus `--remove-type` where the project has types: a story has none) and
+  file its ordered tasks under it as `hierarchy.md` says, each labelled
+  `ready-for-agent` and `kind/task`: the parent was approved. Say so, then work the
+  first.
 
 ## 5. Implement
 
@@ -166,16 +178,19 @@ command or the project's guardrails.
   (`gh issue edit <number> --remove-label ready-for-agent --add-label done`):
   the next run does not pick it again, and a project board that mirrors the
   labels shows it in its Done column. The issue stays open: it closes when the
-  owner's commit reaches the default branch.
+  owner's commit reaches the default branch. When it was its parent's last
+  open child, swap the parent's label for `done` too, and so on up the tree,
+  and the commit carries their footers (`hierarchy.md`, Closing the tree).
 - Whatever only the owner can do afterwards — deploy, apply, a UI setting, a
   secret, a check you could not run — becomes one new issue labelled
   `ready-for-human`, starting with `Follow-up of #<number>`, with each step as
   a task-list line (`- [ ]`) giving the exact command — one line, runnable
   from the chat, or where it runs instead — and its success signal.
-- Single mode: hand the commit over as `git-workflow` says — its
-  `git add … && git commit …` command, the message (`commit-types` skill)
-  ending with the footer `Fixes #<number>` — then the push and the pull
-  request step. Batch mode: the issue's line of the grouped commit (§12).
+- Single mode: hand the commit over as `git-workflow` says — a diff command
+  per file to review, its `git add … && git commit …` command, the message
+  (`commit-types` skill) ending with the footer `Fixes #<number>` (plus a
+  parent's, above) — then the push and the pull request step. Batch mode:
+  the issue's line of the grouped commit (§12).
 
 ## 8. Blocked
 
@@ -198,10 +213,10 @@ the run. Do NOT implement them.
 a concrete file, behavior or gap you observed in this run. At most ~5, ranked
 by impact, each small enough to become one issue. Search the open issues first
 (`gh issue list --search "<words>"`) and skip what is already there, then file
-each one for triage:
+each one for triage, as a task:
 
 ```sh
-gh issue create --label needs-triage --title '<change> (<file or area>)' --body-file "$(git rev-parse --absolute-git-dir)/ISSUE_BODY.md"
+gh issue create --label needs-triage --label kind/task --title '<change> (<file or area>)' --body-file "$(git rev-parse --absolute-git-dir)/ISSUE_BODY.md"
 ```
 
 The body file holds the evidence and the expected benefit.
@@ -299,7 +314,8 @@ the project changes unless the owner asks for it.
   Fixes #<number>
   ```
 
-  One body line and one `Fixes #<number>` footer per issue done; a blocked
+  One body line and one `Fixes #<number>` footer per issue done, plus a
+  footer for each parent the batch completes (`hierarchy.md`); a blocked
   issue gets neither. The type is the one with the highest release impact
   among the issues' own (`commit-types` skill: a breaking change, then `feat`,
   then `fix`, `perf`, then the hidden types): one commit is one changelog

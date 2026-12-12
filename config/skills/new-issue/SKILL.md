@@ -1,6 +1,6 @@
 ---
 name: new-issue
-description: File the owner's requests (free text, one or many) as GitHub issues, related ones grouped into one, duplicates skipped, each ready for /next-issue; `dry-run` drafts them without filing.
+description: File the owner's requests (free text, one or many) as GitHub issues organized in features, user stories and tasks, duplicates skipped, each task ready for /next-issue; `dry-run` drafts them without filing.
 argument-hint: "[dry-run] <requests>"
 disable-model-invocation: true
 metadata:
@@ -53,9 +53,17 @@ commit would do.
 - **Split** a request that holds several independent changes into one issue
   each; when one must land first, say so in the later one (`After #<number>`).
 
-Done when every request maps to exactly one change, or to an existing issue
-(§5). Show the mapping (request → change) in your reply, then carry on: the
-owner already asked for these issues, and §4's questions are the one stop.
+Each change is a **task**. Then organize the tasks as
+`~/.claude/skills/next-issue/hierarchy.md` defines it (read it now): tasks
+that deliver one behavior to one user under a **user story**, stories (or
+tasks) of one capability under a **feature**, each parent with at least two
+children. A request that names a feature ("add X", a whole area) is filed as
+that tree; a request one commit covers stays a task alone.
+
+Done when every request maps to exactly one task, or to an existing issue
+(§5), and every parent has at least two children. Show the tree (request →
+feature → story → task) in your reply, then carry on: the owner already
+asked for these issues, and §4's questions are the one stop.
 
 ## 4. Understand
 
@@ -77,34 +85,43 @@ gh issue list --state open --search "<words>" --json number,title
 ```
 
 A change an open issue already covers is not filed again: report that issue's
-number instead. Existing issues stay as they are; a gap in one is the owner's
-to raise there.
+number instead. A parent already open (same feature or story) is not filed
+again either: the new tasks go under it (`--parent <number>`). Existing issues
+stay as they are otherwise; a gap in one is the owner's to raise there.
 
 ## 6. File
 
-Skip this step in **draft** mode: show each issue's title, label and body.
+Skip this step in **draft** mode: show the tree, each issue with its title,
+labels and body.
 
-The requests are the owner's: a change they asked for is approved work. Its
-label follows from how well it is specified:
+File each tree as `hierarchy.md` says (Filing a tree). The requests are the
+owner's: a change they asked for is approved work. Each task's triage label
+follows from how well it is specified:
 
 - Specified (what to change, what done looks like): `ready-for-agent`.
 
   ```sh
-  gh issue create --label ready-for-agent --title '<change> (<file or area>)' --body-file "$(git rev-parse --absolute-git-dir)/ISSUE_BODY.md"
+  gh issue create --label ready-for-agent --label kind/task --title '<change> (<file or area>)' --body-file "$(git rev-parse --absolute-git-dir)/ISSUE_BODY.md"
   ```
 
 - Still waiting on the owner's answer after §4: `needs-info`, the open
   question first in the body.
 
   ```sh
-  gh issue create --label needs-info --title '<change> (<file or area>)' --body-file "$(git rev-parse --absolute-git-dir)/ISSUE_BODY.md"
+  gh issue create --label needs-info --label kind/task --title '<change> (<file or area>)' --body-file "$(git rev-parse --absolute-git-dir)/ISSUE_BODY.md"
   ```
 
+A parent's triage label follows from its children's (`hierarchy.md`, Triage
+across the tree).
+
 Each body goes through that file, as the `git-workflow` skill says, so the
-shell leaves its backticks and `$` alone. The body, self-sufficient for
-whoever works it later:
+shell leaves its backticks and `$` alone. A feature's and a story's body are
+those of `hierarchy.md`, closed by `Requested by the owner.`; a task's body,
+self-sufficient for whoever works it later:
 
 ```markdown
+Part of #<parent>          (only when it has one)
+
 ## Problem
 <what is missing or wrong today, with file:line and the evidence>
 
@@ -123,8 +140,8 @@ files.
 
 ## 7. Report
 
-- One line per issue: its number, title and label, with the requests it
-  groups.
+- The tree: one line per issue, indented under its parent, with its number,
+  title and labels, and the requests it groups.
 - The requests matched to an existing issue, with its number.
 - The questions left open (`needs-info` issues).
 - The next step: `/next-issue` works the `ready-for-agent` ones.

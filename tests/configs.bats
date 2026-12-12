@@ -1645,11 +1645,49 @@ todo_layout() {
 
 @test "every label the issue commands set puts the issue in a board column" {
   # The board Worker (KevinDeBenedetti/tools) maps these to its Stage columns.
-  local columns='needs-triage needs-info ready-for-agent ready-for-human wontfix done' label missing=()
-  for label in $(grep -ohE -- '--(add-)?label [a-z-]+' "$CONFIG_DIR"/skills/*/SKILL.md | awk '{print $2}' | sort -u); do
-    [[ " $columns " == *" $label "* ]] || missing+=("$label")
+  # The kind labels give an issue's level (features, user stories, tasks), not
+  # its state: they sit next to a triage label and move no card.
+  local columns='needs-triage needs-info ready-for-agent ready-for-human wontfix done' kinds='kind/feature kind/user-story kind/task' label missing=()
+  for label in $(grep -ohE -- '--(add-)?label [a-z/-]+' "$CONFIG_DIR"/skills/*/SKILL.md "$CONFIG_DIR"/skills/*/hierarchy.md | awk '{print $2}' | sort -u); do
+    [[ " $columns $kinds " == *" $label "* ]] || missing+=("$label")
   done
   [ "${#missing[@]}" -eq 0 ] || fail "labels with no column: ${missing[*]}"
+}
+
+@test "the issue commands organize issues as features, user stories and tasks from one source" {
+  local hierarchy="$CONFIG_DIR/skills/next-issue/hierarchy.md" cmd
+  assert_file_exists "$hierarchy"
+  # The levels, their kind labels, and the native sub-issue link.
+  for label in '`kind/feature`' '`kind/user-story`' '`kind/task`'; do
+    run grep -qF "$label" "$hierarchy"
+    assert_success
+  done
+  run grep -qF -- '--parent' "$hierarchy"
+  assert_success
+  # GitHub closes no parent on its own: the last task's commit carries its footer.
+  run grep -qF 'Fixes #<story>' "$hierarchy"
+  assert_success
+  # Every command that files, works or commits issues points to that source.
+  for cmd in audit new-issue commit; do
+    grep -qF 'skills/next-issue/hierarchy.md' "$CONFIG_DIR/skills/$cmd/SKILL.md" || fail "$cmd does not point to hierarchy.md"
+  done
+  run grep -qF '`hierarchy.md` (beside this file)' "$CONFIG_DIR/skills/next-issue/SKILL.md"
+  assert_success
+  # /next-issue works tasks only.
+  run grep -qF 'neither `kind/feature` nor `kind/user-story`' "$CONFIG_DIR/skills/next-issue/SKILL.md"
+  assert_success
+}
+
+@test "the commit hand-over gives a diff per file to review, untracked files included" {
+  # git diff HEAD prints nothing for an untracked file: it needs --no-index.
+  local f
+  for f in skills/git-workflow/SKILL.md skills/commit/SKILL.md; do
+    grep -qF 'git diff HEAD -- ' "$CONFIG_DIR/$f" || fail "$f gives no review diff of a tracked file"
+    grep -qF 'git diff --no-index -- /dev/null ' "$CONFIG_DIR/$f" || fail "$f gives no review diff of an untracked file"
+  done
+  # A rename given its new path alone reads as a whole new file.
+  run grep -qF 'git diff HEAD -M -- <old> <new>' "$CONFIG_DIR/skills/git-workflow/SKILL.md"
+  assert_success
 }
 
 @test "/next-issue records a finished issue as done, so its card moves to Done" {

@@ -41,15 +41,31 @@ agent marks it *in a terminal*.
    `git branch -f main origin/main`, which puts the shared branch back where
    the remote has it (the commits stay on the new branch).
 
-2. **Stage and commit** (you), one `-m` per paragraph of the message:
+2. **Review** (you), one diff per file of the commit, read in a terminal
+   before staging it. A tracked file (modified, deleted) shows with
+   `git diff HEAD`, a renamed one with both paths and `-M`; an untracked one
+   prints nothing there, so it is compared with `/dev/null`:
+
+   ```bash
+   git diff HEAD -- src/upload.ts
+   ```
+
+   ```bash
+   git diff --no-index -- /dev/null tests/upload.test.ts
+   ```
+
+   A file you reject leaves the commit: the agent fixes it or hands the next
+   line again without it.
+
+3. **Stage and commit** (you), one `-m` per paragraph of the message:
 
    ```bash
    git add src/upload.ts tests/upload.test.ts && git commit -m 'fix(upload): retry on 503' -m $'- retry three times with backoff\n- log each retry' -m 'Fixes #42'
    ```
 
-3. **Push** (you): `git push -u origin fix/42-retry-uploads` the first time,
+4. **Push** (you): `git push -u origin fix/42-retry-uploads` the first time,
    `git push` after.
-4. **Pull request**: you open a new one, after the push; the agent syncs an
+5. **Pull request**: you open a new one, after the push; the agent syncs an
    open one itself with `gh pr edit`, or hands you that command.
 
    ```bash
@@ -86,7 +102,9 @@ the issue the conversation worked, then the open issues, `done` and
 `ready-for-agent` first. It writes each Conventional Commit with a
 `Fixes #<number>` footer (`Refs #<number>` for partial work) and offers to file
 an issue with `/new-issue` for work that has none, so every job stays tracked.
-You run the stage-and-commit line it hands you; the push and the pull request
+It hands one review diff per file of each commit, then the stage-and-commit
+line; a commit that closes the last open task of a user story or a feature
+closes that parent too. You run them; the push and the pull request
 step follow, the pull request body listing every `Fixes #<number>`, so the
 issues close when you merge.
 

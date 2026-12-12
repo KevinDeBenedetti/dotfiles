@@ -90,7 +90,30 @@ first: how to tell such a branch, and the rename that fails on a read-only
 At the end of work that leaves changes to commit, in this order:
 
 1. The branch command, when the branch is shared (above).
-2. Stage and commit, in one line: `git add` with the exact paths of the work —
+2. Review, one block per file of the commit, so the owner reads each diff in
+   a terminal before staging it. List the files with
+   `git status --short --untracked-files=all`, which names each file of a new
+   folder, then hand, per file:
+
+   - modified or deleted, staged or not: `git diff HEAD -- <path>`;
+   - renamed (`R` in the status): both paths, `git diff HEAD -M -- <old> <new>`,
+     or the new one reads as a whole new file;
+   - untracked: `git diff HEAD` prints nothing for it, so
+     `git diff --no-index -- /dev/null <path>`.
+
+   ```bash
+   git diff HEAD -- src/upload.ts
+   ```
+
+   ```bash
+   git diff --no-index -- /dev/null tests/upload.test.ts
+   ```
+
+   Git pages a long diff in a terminal (`q` quits) and prints it whole from
+   the chat; `--no-index` exits 1 when it shows a difference, which is not a
+   failure. A file the owner rejects leaves the stage-and-commit line: hand
+   it again without that path.
+3. Stage and commit, in one line: `git add` with the exact paths of the work —
    the changes that were there before it stay out (when they share a file,
    that file goes hunk by hunk with `git add -p`, in a terminal) — then
    `git commit` with one `-m` per paragraph of the message (`commit-types`):
@@ -102,14 +125,14 @@ At the end of work that leaves changes to commit, in this order:
 
    A body longer than three lines is shown first as a `text` block, for
    review, then the command.
-3. The push: `git push` when the branch tracks a remote
+4. The push: `git push` when the branch tracks a remote
    (`git rev-parse --abbrev-ref '@{upstream}'` answers), else its first push:
 
    ```bash
    git push -u origin fix/42-retry-uploads
    ```
 
-4. The pull request step (below), prepared now so the owner runs the whole
+5. The pull request step (below), prepared now so the owner runs the whole
    sequence in one go.
 
 The project's hooks run on the commit and the push. When the owner's output
