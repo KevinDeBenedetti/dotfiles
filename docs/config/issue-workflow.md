@@ -48,6 +48,31 @@ A project that names its labels differently says so in its
 `.agents/triage-labels.md` (`docs/agents/` in an older project), which the
 command reads first.
 
+## Features, user stories and tasks
+
+Issues sit on up to three levels, linked as GitHub sub-issues. Only a task is
+worked; a feature and a user story organize tasks and close with their last
+one. The rules live in the `next-issue` skill's
+`config/skills/next-issue/hierarchy.md`, which `/audit`, `/new-issue`,
+`/next-issue` and `/commit` follow.
+
+| Level      | Kind label        | Issue type | What it is                                                 |
+| ---------- | ----------------- | ---------- | ---------------------------------------------------------- |
+| Feature    | `kind/feature`    | `Feature`  | A capability or an area, over two or more stories or tasks |
+| User story | `kind/user-story` | none       | `As <role>, I want …, so that …`, over two or more tasks   |
+| Task       | `kind/task`       | `Task`     | One reviewable change, one commit (`Bug` type for a bug)   |
+
+The commands create the kind labels themselves before filing (the
+`gh label create --force` lines of `hierarchy.md`, safe to repeat).
+
+- A change that stands alone stays a task with no parent, and an open issue
+  with no kind label counts as a task.
+- Every issue of a tree also carries a triage label, so each one has a board
+  column. Approving a parent approves its children: relabel the whole tree in
+  one command, `gh issue edit 120 121 122 --remove-label needs-triage --add-label ready-for-agent`.
+- GitHub closes no parent when its children close: the commit that closes a
+  parent's last open task carries the parent's `Fixes #<number>` too.
+
 ::: warning
 Anyone can write an issue or a comment on a public repository, but only people
 with rights on it can set a label. The command works an issue because **you**
@@ -106,8 +131,10 @@ deploy workflow, its tests and its setup steps.
 | `/next-issue manual`     | Guides you through the `ready-for-human` issues, step by step  |
 | `/next-issue manual #42` | The same, for that issue only                                  |
 
-Issues already assigned to you go first (an interrupted run), then `urgent`
-ones, then the lowest number. For each issue, the agent:
+Only tasks are candidates: a `kind/feature` or `kind/user-story` named by number is
+worked through its open tasks. Issues already assigned to
+you go first (an interrupted run), then `urgent` ones, then the lowest
+number. For each issue, the agent:
 
 1. assigns it to you, so an interrupted run leaves a trace;
 2. implements it, with its tests and the docs it makes stale;
@@ -160,8 +187,9 @@ the requests as free text: a list, a paragraph, several asks in a sentence.
 | `/new-issue <requests>`         | Files one issue per change                  |
 | `/new-issue dry-run <requests>` | Shows the drafts in the chat, files nothing |
 
-The agent splits the requests into changes (one reviewable commit each),
-groups the requests a single change resolves, and shows you that mapping. It
+The agent splits the requests into tasks (one reviewable commit each),
+groups the requests a single task resolves, organizes the tasks under user
+stories and features where they form a group, and shows you that tree. It
 reads the code each change touches, so every issue names its files and a
 checkable result, and asks you once about what only you can decide. An open
 issue that already covers a change is reported, not filed again. Your requests
@@ -191,11 +219,15 @@ skill (`codebase-design`, `domain-modeling`, `code-review`,
 `writing-for-agents`, `diagnosing-bugs`, `research`).
 
 A finding is reported only when it is tied to a file and line, actionable in
-one change, and not already decided by an ADR. Critical and warning findings
-become one `needs-triage` issue per fix, after a search of the open issues so
-nothing is filed twice, with at most about fifteen issues per run. Security
-findings stay in the chat, as above. Label the issues you want
-`ready-for-agent`, and `/next-issue` works them.
+one change, and not already decided by an ADR. Each finding becomes a task;
+tasks that restore one behavior for one user are grouped under a user story,
+and stories of one area under a feature. The report shows that tree.
+Critical and warning findings are filed as `needs-triage` issues, top-down,
+after a search of the open issues so nothing is filed twice (a new task joins
+an open parent that already covers it), with at most about fifteen tasks per
+run. Security findings stay in the chat, as above. The summary hands one
+command per tree that approves it whole: run the ones you want, and
+`/next-issue` works their tasks.
 
 ## Guardrails
 

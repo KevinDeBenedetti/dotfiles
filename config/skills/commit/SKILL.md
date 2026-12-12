@@ -1,6 +1,6 @@
 ---
 name: commit
-description: Commit the current changes - group them by piece of work, tie each to the GitHub issue it closes, write its Conventional Commit and hand the stage-and-commit command, then the push and the pull request that close those issues on merge.
+description: Commit the current changes - group them by piece of work, tie each to the GitHub issue it closes, write its Conventional Commit and hand a diff command per file to review, then the stage-and-commit command, then the push and the pull request that close those issues on merge.
 argument-hint: "[issue number | words | all]"
 disable-model-invocation: true
 metadata:
@@ -39,7 +39,7 @@ The owner stages, commits and pushes. Never run `git add`, `git commit` or
 Read it, without changing anything:
 
 ```sh
-git status --short --branch
+git status --short --branch --untracked-files=all
 git diff HEAD --stat
 git diff HEAD
 git log --format='%h %s' -n 10
@@ -97,14 +97,26 @@ For each piece, in the order they build on each other:
   not obvious, and one footer line per issue it closes, `Fixes #<number>`
   (`Refs #<number>` for a partial one). The keyword closes the issue when the
   commit reaches the default branch.
-- Hand it as the `git-workflow` commit hand-over: the exact paths of the piece
-  in `git add`, one `-m` per paragraph, the body shown first as a `text` block
-  when longer than three lines.
+- A piece that closes the last open task of a user story or a feature closes
+  that parent too: add its footer, as
+  `~/.claude/skills/next-issue/hierarchy.md` says (Closing the tree). A
+  `kind/feature` or `kind/user-story` issue is never tied to a piece on its own.
+- Hand it as the `git-workflow` commit hand-over: first its review step, one
+  diff per file of the piece, so the owner validates each file in a terminal;
+  then the exact paths of the piece in `git add`, one `-m` per paragraph, the
+  body shown first as a `text` block when longer than three lines.
 
 ```bash
-git add config/skills/commit/SKILL.md tests/configs.bats && git commit -m 'feat(skills): add a commit skill' -m 'Fixes #42'
+git diff HEAD -- config/skills/commit/SKILL.md
 ```
 
+```bash
+git diff --no-index -- /dev/null tests/commit.bats
+```
+
+```bash
+git add config/skills/commit/SKILL.md tests/commit.bats && git commit -m 'feat(skills): add a commit skill' -m 'Fixes #42'
+```
 The project's hooks run on the commit; when the owner's output shows one
 failed, read it, fix what is yours and hand the command again.
 

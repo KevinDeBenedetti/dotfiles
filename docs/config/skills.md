@@ -147,9 +147,9 @@ uncommitted work.
 | ------------------------------------------------------------ | --------------------------------------------------------------------------------- |
 | [`/next-task`](./todo-workflow.md)                           | Work a project's `TODO.md`; `manual` guides you through its manual steps          |
 | [`/next-issue`](./issue-workflow.md)                         | The same over GitHub issues, picked by label and recorded as comments             |
-| [`/new-issue`](./issue-workflow.md#filing-your-own-requests) | File your own requests as issues, one per change, grouped and deduplicated        |
-| [`/audit`](./issue-workflow.md#auditing-a-repository)        | Inspect a whole repository, read-only, and file findings as `needs-triage` issues |
-| [`/commit`](./git-workflow.md#commit)                        | Group uncommitted changes into Conventional Commits and hand you the commands     |
+| [`/new-issue`](./issue-workflow.md#filing-your-own-requests) | File your own requests as features, user stories and tasks, deduplicated          |
+| [`/audit`](./issue-workflow.md#auditing-a-repository)        | Inspect a whole repository, read-only, and file findings as a tree for triage     |
+| [`/commit`](./git-workflow.md#commit)                        | Group changes into Conventional Commits; hand a diff per file, then the commands  |
 | [`/pr`](./git-workflow.md)                                   | Bring the branch's pull request up to date, or hand the commands that get there   |
 | [`/explain`](#)                                              | Explain a file, a command or the selection in plain terms                         |
 
