@@ -161,7 +161,7 @@ install_helm() {
 install_k9s() {
   local arch sha256
   # renovate: datasource=github-releases depName=derailed/k9s
-  local version="v0.51.0"
+  local version="v0.60.0"
   # Already at the pinned version: nothing to do. At another one (the pin
   # moved since), the release below replaces it.
   if [ "$(k9s version -s 2>/dev/null | awk '$1 == "Version" { print $2 }')" = "$version" ]; then
