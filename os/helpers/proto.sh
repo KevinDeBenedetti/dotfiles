@@ -33,7 +33,7 @@ proto_release_target() {
 install_proto() {
   local bin_dir="$1" target sha256
   # renovate: datasource=github-releases depName=moonrepo/proto
-  local version="v0.64.0"
+  local version="v0.65.0"
   if ! target=$(proto_release_target); then
     printf '%b' "${red}[error]${no_color} No pinned proto build for $(uname -s)/$(uname -m) — proto not installed.\n"
     return 1
