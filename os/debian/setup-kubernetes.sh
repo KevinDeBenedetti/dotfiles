@@ -133,7 +133,7 @@ source "$( cd -- "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd -P )/..
 #   curl -fsSL https://get.helm.sh/helm-<version>-linux-<arch>.tar.gz.sha256sum
 install_helm() {
   # renovate: datasource=github-releases depName=helm/helm
-  local version="v4.3.2"
+  local version="v4.3.3"
   local arch sha256
   # Already at the pinned version: nothing to do. At another one (the pin
   # moved since), the release below replaces it.
