@@ -374,10 +374,7 @@
       "Bash(rtk kubectl wait *)"
     ],
     "deny": [
-      "Bash(git commit)",
-      "Bash(git commit *)",
-      "Bash(git push)",
-      "Bash(git push *)",
+      "Bash(gh pr merge*)",
       "Bash(gh repo delete*)",
       "Bash(kubectl apply*)",
       "Bash(kubectl delete*)",
@@ -452,10 +449,7 @@
       "Bash(kubectl * get secret/*)",
       "Bash(kubectl * get secrets)",
       "Bash(kubectl * get secrets *)",
-      "Bash(rtk git commit)",
-      "Bash(rtk git commit *)",
-      "Bash(rtk git push)",
-      "Bash(rtk git push *)",
+      "Bash(rtk gh pr merge*)",
       "Bash(rtk gh repo delete*)",
       "Bash(rtk kubectl apply*)",
       "Bash(rtk kubectl delete*)",
@@ -494,7 +488,6 @@
     "ask": [
       "Bash(terraform apply*)",
       "Bash(terraform destroy*)",
-      "Bash(gh pr merge*)",
       "Bash(kubectl config view*)",
       "Bash(gh api -X*)",
       "Bash(gh api * -X*)",
@@ -516,7 +509,6 @@
       "Bash(gh auth status *)",
       "Bash(rtk terraform apply*)",
       "Bash(rtk terraform destroy*)",
-      "Bash(rtk gh pr merge*)",
       "Bash(rtk kubectl config view*)",
       "Bash(rtk gh api -X*)",
       "Bash(rtk gh api * -X*)",
@@ -581,7 +573,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cmd=$(jq -r '.tool_input.command // \"\"'); if printf '%s' \"$cmd\" | grep -qE '(^|[^[:alnum:]_.-])git([[:space:]]+(-[Cc]|--git-dir|--work-tree|--namespace|--exec-path|--config-env)[[:space:]]+[^[:space:]]+|[[:space:]]+-[^[:space:]]+)*[[:space:]]+(commit|push)([^[:alnum:]_-]|$)'; then echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"git commit/push are blocked by the configuration (settings.json)\"}}'; fi"
+            "command": "\"$HOME/.claude/hooks/git-guard.sh\""
           },
           {
             "type": "command",

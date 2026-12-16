@@ -163,7 +163,7 @@ the sequence going without a command:
 
 ## Guardrails
 
-`git commit` and `git push` are denied to agents in every tool (see
-[Claude Code](./claude-code.md)). `gh pr edit` has no allow rule: whether the
+Merging a pull request is denied to agents in every tool, and `git-guard.sh`
+keeps their pushes to a branch of their own (see [Claude Code](./claude-code.md)). `gh pr edit` has no allow rule: whether the
 agent runs it at once depends on the session's permission mode, and when it
-cannot, it hands you the same command. `gh pr merge` always asks.
+cannot, it hands you the same command. `gh pr merge` is denied: you merge.

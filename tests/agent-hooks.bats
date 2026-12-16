@@ -15,6 +15,7 @@ setup() {
   # Built at runtime so this file never contains the literal blocked commands.
   G=git
   K=kubectl
+  GH=gh
 }
 
 # run_hook <command-string> <tool command> — print the hook's decision JSON.
@@ -26,30 +27,69 @@ hook_cmd() { # hook_cmd <settings file> <index in PreToolUse[0].hooks>
   jq -r ".hooks.PreToolUse[0].hooks[$2].command" "$CONFIG_DIR/claude/$1"
 }
 
+# The git steps the agent never takes: a push to a shared branch or HEAD, one
+# that names no branch, forces, deletes or pushes tags, a commit or push that
+# skips the hooks, and any merge of a pull request. Wrapped forms included.
 git_deny_cases() {
   printf '%s\n' \
-    "$G commit -m x" \
+    "$G push" \
+    "$G push origin" \
     "cd x && $G push origin main" \
-    "$G -C /tmp/r commit" \
-    "$G -c user.name=x commit -m y" \
-    "$G --git-dir .git push" \
-    "bash -c \"$G push\"" \
-    "sh -c '$G commit -m x'" \
-    "echo \$($G commit -m x)" \
-    "echo \`$G push\`" \
-    "/usr/bin/$G push"
+    "$G push -u origin master" \
+    "$G push origin HEAD" \
+    "$G push origin feat/x:main" \
+    "$G push origin feat/x:refs/heads/dev" \
+    "$G -C /tmp/r push origin develop" \
+    "$G -c push.default=current push origin main" \
+    "$G --git-dir .git push origin main" \
+    "bash -c \"$G push origin main\"" \
+    "sh -c '$G push origin main'" \
+    "echo \$($G push origin main)" \
+    "echo \`$G push origin main\`" \
+    "/usr/bin/$G push origin main" \
+    "$G push --force origin feat/x" \
+    "$G push -f origin feat/x" \
+    "$G push -uf origin feat/x" \
+    "$G push origin +feat/x" \
+    "$G push --mirror origin" \
+    "$G push --all origin" \
+    "$G push origin --tags" \
+    "$G push origin v1:refs/tags/v1" \
+    "$G push origin --delete feat/x" \
+    "$G push origin :feat/x" \
+    "$G push --no-verify origin feat/x" \
+    "$G commit --no-verify -m x" \
+    "$G commit -n -m x" \
+    "$GH pr merge 12 --squash" \
+    "$GH api -X PUT repos/o/r/pulls/12/merge" \
+    "$GH api repos/o/r/merges -f base=main -f head=x" \
+    "$GH api graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'" \
+    "$GH api graphql -f query='mutation { enablePullRequestAutoMerge(input: {}) { clientMutationId } }'"
 }
 
+# The git steps the agent takes itself: commit, push its own branch (forced
+# with a lease after a rebase), open and edit the pull request.
 git_allow_cases() {
   printf '%s\n' \
     "$G status" \
     "$G log --grep commit" \
     "$G-aicommit --yes" \
     "echo legit commit" \
-    "${G}leaks detect"
+    "${G}leaks detect" \
+    "$G commit -m 'fix(upload): retry on 503'" \
+    "$G add a b && $G commit -m 'feat: x' -m 'Fixes #4'" \
+    "$G commit -m 'docs: explain $G push origin main'" \
+    "$G push -u origin feat/42-retry" \
+    "$G push origin fix/main-menu" \
+    "$G -C /tmp/r push origin feat/x" \
+    "$G push --force-with-lease origin feat/x" \
+    "$G push -o ci.skip origin feat/x" \
+    "$GH pr create --base main --title x --body-file f" \
+    "$GH pr edit 12 --body-file f" \
+    "$GH api repos/o/r/pulls/12"
 }
 
-assert_hook_denies_git() {
+assert_hook_guards_git() {
   local hook="$1" c
   while IFS= read -r c; do
     run run_hook "$hook" "$c"
@@ -61,16 +101,41 @@ assert_hook_denies_git() {
   done < <(git_allow_cases)
 }
 
-@test "settings.json hook blocks commit/push, including wrapped and -c forms" {
-  assert_hook_denies_git "$(hook_cmd settings.json 0)"
+@test "settings.json runs git-guard as its first PreToolUse hook" {
+  run hook_cmd settings.json 0
+  assert_output '"$HOME/.claude/hooks/git-guard.sh"'
 }
 
-@test "managed-settings.json hook blocks commit/push, including wrapped and -c forms" {
-  assert_hook_denies_git "$(hook_cmd managed-settings.json 0)"
+@test "git-guard lets the agent commit, push its branch and open a pull request, never merge" {
+  assert_hook_guards_git "bash '$CONFIG_DIR/claude/hooks/git-guard.sh'"
 }
 
-@test "agent-guard blocks commit/push, including wrapped and -c forms" {
-  assert_hook_denies_git "bash '$CONFIG_DIR/copilot/hooks/agent-guard.sh'"
+@test "agent-guard runs git-guard, linked next to it" {
+  assert_equal "$(readlink "$CONFIG_DIR/copilot/hooks/git-guard.sh")" ../../claude/hooks/git-guard.sh
+  assert_hook_guards_git "bash '$CONFIG_DIR/copilot/hooks/agent-guard.sh'"
+}
+
+@test "agent-guard without git-guard refuses git and gh commands" {
+  mkdir -p "$BATS_TEST_TMPDIR/alone"
+  cp "$CONFIG_DIR/copilot/hooks/agent-guard.sh" "$BATS_TEST_TMPDIR/alone/"
+  run run_hook "bash '$BATS_TEST_TMPDIR/alone/agent-guard.sh'" "$G status"
+  assert_output --partial '"deny"'
+  run run_hook "bash '$BATS_TEST_TMPDIR/alone/agent-guard.sh'" "ls"
+  refute_output --partial '"deny"'
+}
+
+@test "managed-settings.json hook blocks every merge of a pull request, and nothing else" {
+  local hook c
+  hook="$(hook_cmd managed-settings.json 0)"
+  for c in "$GH pr merge 12" "bash -c \"$GH pr merge 12\"" "$GH api -X PUT repos/o/r/pulls/12/merge" \
+    "$GH api graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'"; do
+    run run_hook "$hook" "$c"
+    assert_output --partial '"deny"' || { echo "not denied: $c" >&2; return 1; }
+  done
+  for c in "$G push origin feat/x" "$G commit -m x" "$GH pr create --title x --body-file f" "$GH api repos/o/r/pulls/12"; do
+    run run_hook "$hook" "$c"
+    refute_output --partial '"deny"' || { echo "wrongly denied: $c" >&2; return 1; }
+  done
 }
 
 @test "kubectl hooks block mutating verbs, including wrapped forms" {
@@ -180,13 +245,14 @@ guard_decision() {
   done
 }
 
-@test "agent-guard denies deleting a repository and asks before applying infrastructure or merging" {
+@test "agent-guard denies deleting a repository or merging, and asks before applying infrastructure" {
   # Built at runtime, like G and K in setup: the agent's own hooks would block a
   # command line holding the guarded words literally.
   local GH=gh TF=terraform c
   assert_equal "$(guard_decision "$(jq -n --arg c "$GH repo delete o/r --yes" '{tool_input: {command: $c}}')")" deny
+  assert_equal "$(guard_decision "$(jq -n --arg c "$GH pr merge 12 --squash" '{tool_input: {command: $c}}')")" deny
   # Options may come before the verb: `-chdir` runs a plan or an apply elsewhere.
-  for c in "$TF apply" "$TF destroy -auto-approve" "$TF -chdir=infra apply" "$GH pr merge 12 --squash"; do
+  for c in "$TF apply" "$TF destroy -auto-approve" "$TF -chdir=infra apply"; do
     assert_equal "$(guard_decision "$(jq -n --arg c "$c" '{tool_input: {command: $c}}')")" ask
   done
   for c in "$TF plan" "$TF -chdir=infra plan -destroy" "$GH pr view 12"; do

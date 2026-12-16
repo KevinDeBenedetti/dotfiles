@@ -1,10 +1,7 @@
 {
   "permissions": {
     "deny": [
-      "Bash(git commit)",
-      "Bash(git commit *)",
-      "Bash(git push)",
-      "Bash(git push *)",
+      "Bash(gh pr merge*)",
       "Bash(gh repo delete*)",
       "Bash(gh auth token*)",
       "Bash(git credential*)",
@@ -48,10 +45,7 @@
       "Edit(~/.config/opencode/llm-api-key)",
       "Read(~/.local/share/opencode/**)",
       "Edit(~/.local/share/opencode/**)",
-      "Bash(rtk git commit)",
-      "Bash(rtk git commit *)",
-      "Bash(rtk git push)",
-      "Bash(rtk git push *)",
+      "Bash(rtk gh pr merge*)",
       "Bash(rtk gh repo delete*)",
       "Bash(rtk gh auth token*)",
       "Bash(rtk git credential*)"
@@ -59,13 +53,11 @@
     "ask": [
       "Bash(terraform apply*)",
       "Bash(terraform destroy*)",
-      "Bash(gh pr merge*)",
       "Bash(gh auth status)",
       "Bash(gh auth status *)",
       "Bash(kubectl delete*)",
       "Bash(rtk terraform apply*)",
       "Bash(rtk terraform destroy*)",
-      "Bash(rtk gh pr merge*)",
       "Bash(rtk gh auth status)",
       "Bash(rtk gh auth status *)",
       "Bash(rtk kubectl delete*)"
@@ -143,7 +135,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cmd=$(jq -r '.tool_input.command // \"\"'); if printf '%s' \"$cmd\" | grep -qE '(^|[^[:alnum:]_.-])git([[:space:]]+(-[Cc]|--git-dir|--work-tree|--namespace|--exec-path|--config-env)[[:space:]]+[^[:space:]]+|[[:space:]]+-[^[:space:]]+)*[[:space:]]+(commit|push)([^[:alnum:]_-]|$)'; then echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"git commit/push are blocked by the managed policy (managed-settings.json)\"}}'; fi"
+            "command": "cmd=$(jq -r '.tool_input.command // \"\"'); if printf '%s' \"$cmd\" | grep -qE '(^|[^[:alnum:]_.-])gh[[:space:]]+(pr[[:space:]]+merge([^[:alnum:]_-]|$)|api([[:space:]].*)?(/merges?([^[:alnum:]_-]|$)|mergePullRequest|enablePullRequestAutoMerge|mergeBranch|auto_merge))'; then echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"merging a pull request is blocked by the managed policy (managed-settings.json): the owner merges\"}}'; fi"
           },
           {
             "type": "command",
