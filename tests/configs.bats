@@ -1103,6 +1103,11 @@ PY
   assert_success
   run grep -q 'Never merge' "$rules"
   assert_success
+  # A generated session branch (claude/…) is never the work's branch or base.
+  run grep -q 'generated' "$rules"
+  assert_success
+  run grep -q 'session branch' "$rules"
+  assert_success
   run grep -q 'The owner stages, commits and pushes' "$rules"
   assert_failure
   run grep -q 'no AI attribution' "$rules"
