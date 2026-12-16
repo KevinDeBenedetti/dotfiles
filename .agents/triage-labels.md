@@ -10,12 +10,12 @@ them as GitHub labels, each named after its role, plus `urgent` and `done`.
 | `ready-for-agent` | Approved and fully specified: `/next-issue` works it                  |
 | `ready-for-human` | Only the owner can do it: `/next-issue manual` guides them            |
 | `wontfix`         | Will not be actioned                                                  |
-| `done`            | Finished by an agent: waiting for the owner's commit, which closes it |
+| `done`            | Finished by an agent: waiting for the owner's merge, which closes it  |
 | `urgent`          | Goes first among the `ready-for-agent` issues                         |
 
 A closed issue carries none of them but `wontfix`: the board's Worker removes
 them when an issue is closed as completed, so `done` only ever marks open work
-waiting for the owner's commit.
+waiting for the owner's merge.
 
 The kind labels `kind/feature`, `kind/user-story` and `kind/task` give an issue's level, not
 its state (the `next-issue` skill's `hierarchy.md`).

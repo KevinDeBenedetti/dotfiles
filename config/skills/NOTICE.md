@@ -4,7 +4,7 @@ The skills `code-review`, `codebase-design`, `diagnosing-bugs`,
 `domain-modeling`, `grilling`, `prototype`, `research`, `tdd` and
 `writing-for-agents` are adapted from
 [mattpocock/skills](https://github.com/mattpocock/skills), rewritten for this
-repository's conventions (the owner commits, tool-neutral wording, one source
+repository's conventions (the owner merges, tool-neutral wording, one source
 for three tools). The original work is distributed under the MIT License:
 
 ```text
