@@ -8,10 +8,11 @@ Global Git configuration symlinked to `~/.gitconfig`.
 
 ## Location
 
-| File                    | Symlinked to           |
-| ----------------------- | ---------------------- |
-| `config/git/.gitconfig` | `~/.gitconfig`         |
-| `config/git/ignore`     | `~/.config/git/ignore` |
+| File                         | Symlinked to                    |
+| ---------------------------- | ------------------------------- |
+| `config/git/.gitconfig`      | `~/.gitconfig`                  |
+| `config/git/ignore`          | `~/.config/git/ignore`          |
+| `config/git/agent.gitconfig` | `~/.config/git/agent.gitconfig` |
 
 ## Global ignore
 
@@ -59,6 +60,41 @@ The signing key itself (`user.signingkey`) is not in the tracked file: set it in
 `~/.gitconfig.local`, then run `scripts/allowed-signers.sh` so that
 `~/.ssh/allowed_signers` pairs it with your email and `git log --show-signature`
 trusts it.
+
+#### Agents' signing key
+
+A Claude Code session runs git in a sandbox that blocks the ssh-agent socket
+and denies reading `~/.ssh/**`, so it cannot sign with your own key. It signs
+with a key of its own instead, `~/.config/git/agent_signing_ed25519`: at
+session start, the `agent-signing.sh` hook (see
+[Claude Code](./claude-code.md#agent-signing-hook)) points the session's
+`GIT_CONFIG_GLOBAL` at `~/.config/git/agent.gitconfig`
+(`config/git/agent.gitconfig`). That file includes `~/.gitconfig`, then sets
+`user.signingkey` to the agent key. Your own terminal keeps `user.signingkey`
+from `~/.gitconfig.local`.
+
+That key has no passphrase, since a session cannot type one. It is readable
+by every command of the sandbox, and by the agents' file tools (Claude Code,
+OpenCode, Copilot), since no secret pattern covers its path: register it on
+GitHub as a **signing** key only, never for authentication, and revoke it
+there if it leaks. Set it up once per machine, in your own terminal (the
+sandbox denies writing `~/.ssh`), then run `scripts/symlink.sh` so that
+`~/.config/git/agent.gitconfig` exists:
+
+```sh
+mkdir -p ~/.config/git && ssh-keygen -t ed25519 -N '' -C 'agent signing' -f ~/.config/git/agent_signing_ed25519
+gh ssh-key add ~/.config/git/agent_signing_ed25519.pub --type signing --title 'Agent signing'
+grep -qF "$(cut -d' ' -f2 ~/.config/git/agent_signing_ed25519.pub)" ~/.ssh/allowed_signers || printf '%s %s\n' "$(git config user.email)" "$(cat ~/.config/git/agent_signing_ed25519.pub)" >> ~/.ssh/allowed_signers
+```
+
+Without the key or the link, the hook does nothing and a session signs as
+your terminal does, which fails in the sandbox. A session cannot verify a
+signature either (`git log --show-signature`, `git verify-commit`): the
+sandbox denies reading `~/.ssh/allowed_signers`. GitHub shows the agent's
+commits as Verified once the key is registered there.
+
+`gh ssh-key add --type signing` needs the `write:ssh_signing_key` scope:
+`gh auth refresh -h github.com -s write:ssh_signing_key` adds it.
 
 ### Credentials & connection
 

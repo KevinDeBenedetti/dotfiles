@@ -622,6 +622,11 @@
             "type": "command",
             "command": "\"$HOME/.claude/hooks/worktree-env.sh\"",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "\"$HOME/.claude/hooks/agent-signing.sh\"",
+            "timeout": 10
           }
         ]
       }

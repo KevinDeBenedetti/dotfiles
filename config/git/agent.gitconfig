@@ -1,0 +1,10 @@
+# Global git config of Claude Code sessions: config/claude/hooks/agent-signing.sh
+# points GIT_CONFIG_GLOBAL here. Everything comes from ~/.gitconfig, but the
+# signing key: the sandbox blocks the ssh-agent socket and denies reading
+# ~/.ssh/**, so a session signs with a signing-only key of its own
+# (docs/config/git.md, "Agents' signing key"). The [user] section comes after
+# the include, so it wins over ~/.gitconfig.local.
+[include]
+	path = ~/.gitconfig
+[user]
+	signingkey = ~/.config/git/agent_signing_ed25519

@@ -180,6 +180,29 @@ profile_value() {
   assert_failure
 }
 
+@test "agent.gitconfig includes the owner's gitconfig, then names the agent signing key" {
+  # The sandbox blocks the ssh-agent socket and denies ~/.ssh/**: an agent
+  # session signs with a key of its own, outside ~/.ssh and not *.key.
+  run git config --file "$CONFIG_DIR/git/agent.gitconfig" --get include.path
+  assert_output "~/.gitconfig"
+  run git config --file "$CONFIG_DIR/git/agent.gitconfig" --get user.signingkey
+  assert_output "~/.config/git/agent_signing_ed25519"
+  # the key comes after the include, so it wins over ~/.gitconfig.local's
+  run grep -nE '^\[(include|user)\]' "$CONFIG_DIR/git/agent.gitconfig"
+  assert_line --index 0 --regexp '^[0-9]+:\[include\]$'
+  assert_line --index 1 --regexp '^[0-9]+:\[user\]$'
+}
+
+@test "claude settings start agent-signing.sh at SessionStart and leave GIT_CONFIG_* to the sandbox" {
+  local settings="$CONFIG_DIR/claude/settings.json"
+  assert_file_executable "$CONFIG_DIR/claude/hooks/agent-signing.sh"
+  run jq -e '[.hooks.SessionStart[].hooks[].command] | index("\"$HOME/.claude/hooks/agent-signing.sh\"")' "$settings"
+  assert_success
+  # the sandbox sets GIT_CONFIG_COUNT / KEY_n / VALUE_n (safe.directory) itself
+  run jq -e '(.env // {}) | keys | map(select(test("^GIT_CONFIG_(COUNT|KEY_|VALUE_|PARAMETERS)"))) | length == 0' "$settings"
+  assert_success
+}
+
 @test "claude settings carry no one-off rule with a redacted __TRACKED_VAR__ path" {
   # A session's approved command, saved with its paths redacted, can never
   # match again: it is a leftover, not a rule.

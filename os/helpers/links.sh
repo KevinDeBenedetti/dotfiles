@@ -120,6 +120,8 @@ link_shared_configs() {
   # Git global ignore (default XDG location, no .gitconfig entry needed)
   mkdir -p "$HOME/.config/git"
   link_with_backup "$config_dir/git/ignore" "$HOME/.config/git/ignore"
+  # Global git config of Claude Code sessions (config/claude/hooks/agent-signing.sh)
+  link_with_backup "$config_dir/git/agent.gitconfig" "$HOME/.config/git/agent.gitconfig"
 
   # Starship prompt (its default location; .zshrc starts it when installed)
   link_with_backup "$config_dir/starship/starship.toml" "$HOME/.config/starship.toml"
