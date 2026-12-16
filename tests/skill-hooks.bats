@@ -149,9 +149,10 @@ session() { # session [source] — run the session hook, print its JSON
   run prompt "<bash-input>git add a.sh && git commit -m 'fix: retry on error: 503'</bash-input><bash-stdout>[feat/x 5d6e7f8] fix: retry on error: 503
  1 file changed</bash-stdout><bash-stderr></bash-stderr>"
   assert_output --partial 'committed on `feat/x`'
-  assert_output --partial 'the push command'
+  assert_output --partial 'push it yourself'
+  refute_output --partial 'hand'
   # On a shared branch the commit has to move off it first.
-  assert_output --partial 'branch command that moves the commit off it'
+  assert_output --partial 'move the commit to a branch of its own'
   run prompt "<bash-input>git commit -m 'docs: explain when to push'</bash-input><bash-stdout>[feat/x 6e7f8a9] docs: explain when to push</bash-stdout><bash-stderr></bash-stderr>"
   assert_output --partial 'committed on'
   run prompt "<bash-input>git -C sub push -u origin feat/x</bash-input><bash-stdout></bash-stdout><bash-stderr>branch 'feat/x' set up to track 'origin/feat/x'.</bash-stderr>"
@@ -299,13 +300,14 @@ error: failed to push some refs</bash-stderr>"
   refute_output --partial 'domain-modeling'
 }
 
-@test "context: on a shared branch, asks for the branch command before the first commit" {
+@test "context: on a shared branch, asks to branch off it before the first commit" {
   local branch
   for branch in main dev; do
     git -C "$REPO" symbolic-ref HEAD "refs/heads/$branch"
     run bash -c "$(declare -f session); REPO='$REPO' CONTEXT='$CONTEXT' session | jq -r .hookSpecificOutput.additionalContext"
     assert_output --partial "This session is on \`$branch\`"
-    assert_output --partial 'git checkout -b'
+    assert_output --partial 'branch off it yourself: `git checkout -b'
+    refute_output --partial 'hand the owner'
     assert_output --partial '`git-workflow`'
   done
   git -C "$REPO" symbolic-ref HEAD refs/heads/feat/x

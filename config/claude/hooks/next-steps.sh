@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Claude Code Stop hook — after each turn, show the owner what is left to do:
 # the next actions read from the repository (resolve conflicts, re-stage,
-# branch off a shared branch, commit, push with its command, open or sync the
-# pull request with /pr, unblock, resume or start the next task, triage, slim
-# TODO.md)
+# branch off a shared branch, commit, push, open or sync the pull request:
+# the agent's steps, asked for with /commit and /pr; unblock, resume or start
+# the next task, triage, slim TODO.md)
 # and the open steps of the `🖐 Manual` section of the project's TODO.md, which
 # `/next-task manual` walks through. It reads the English layout of the todo-md
 # skill and the former French one.
@@ -92,22 +92,29 @@ if git -C "$root" rev-parse --git-dir >/dev/null 2>&1; then
   if $shared && [ $((staged + pending + held)) -gt 0 ]; then
     line="Branch first: you are on $branch"
     [ "$held" -gt 0 ] && line+=" with $(plural "$held" commit) not pushed"
-    add "$line — /pr hands the git checkout -b command"
+    add "$line — /pr branches off it, commits, pushes and opens the pull request"
   fi
   if [ "$staged" -gt 0 ]; then
     if [ "$pending" -gt 0 ]; then
-      add "Commit: $(plural "$staged" file) staged, $pending more not staged"
+      add "Commit: $(plural "$staged" file) staged, $pending more not staged → /commit"
     else
-      add "Commit: $(plural "$staged" file) staged"
+      add "Commit: $(plural "$staged" file) staged → /commit"
     fi
   elif [ "$pending" -gt 0 ]; then
-    add "Review, stage and commit: $(plural "$pending" changed\ file)"
+    add "Commit: $(plural "$pending" changed\ file) → /commit"
   fi
   if [ "$unpushed" -gt 0 ] && [ "$held" -eq 0 ]; then
-    if [ -n "$upstream" ]; then
-      add "Push: $(plural "$unpushed" commit) not pushed yet → git push"
+    if $shared; then
+      # The guard refuses agents a push to a shared branch: the owner's step.
+      if [ -n "$upstream" ]; then
+        add "Push: $(plural "$unpushed" commit) to $branch, yours → git push $remote $branch"
+      else
+        add "Push: $(plural "$unpushed" commit), first push of $branch, yours → git push -u $remote $branch"
+      fi
+    elif [ -n "$upstream" ]; then
+      add "Push: $(plural "$unpushed" commit) not pushed yet → /pr"
     else
-      add "Push: $(plural "$unpushed" commit), first push → git push -u $remote $branch"
+      add "Push: $(plural "$unpushed" commit), first push of $branch → /pr"
     fi
   fi
   # Committed and pushed on a branch of its own: the pull request comes next.

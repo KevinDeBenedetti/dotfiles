@@ -7,8 +7,8 @@
 # a TODO.md. Returned as `additionalContext`, a few lines long.
 #
 # A session that opens on a shared branch (main, master, dev, develop or the
-# remote's default, as in the git-workflow skill) is told to hand the owner
-# the branch command before the first commit; one that opens in a linked
+# remote's default, as in the git-workflow skill) is told to branch off it
+# before the first commit; one that opens in a linked
 # worktree is pointed to the worktree skill.
 #
 #   DOTFILES_SKILL_ROUTER  on (default); off: say nothing (also silences
@@ -43,7 +43,7 @@ if [ -n "$root" ]; then
   case $branch in
     "") ;;
     main | master | dev | develop | "${default#"$remote"/}")
-      branch_line="- This session is on \`$branch\`, a shared branch: before the first change that ends in a commit, hand the owner the \`git checkout -b <type>/<slug>\` command named after the work (\`git-workflow\` skill)." ;;
+      branch_line="- This session is on \`$branch\`, a shared branch: before the first change that ends in a commit, branch off it yourself: \`git checkout -b <type>/<slug>\`, named after the work (\`git-workflow\` skill)." ;;
   esac
 fi
 

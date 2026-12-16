@@ -121,8 +121,8 @@ EOF
   run stop
   run jq -r '.systemMessage' <<<"$output"
   assert_output --partial 'Re-stage what changed after git add: git add a.sh'
-  assert_output --partial 'Commit: 1 file staged, 2 more not staged'
-  assert_output --partial "Push: 1 commit not pushed yet → git pu""sh"
+  assert_output --partial 'Commit: 1 file staged, 2 more not staged → /commit'
+  assert_output --partial 'Push: 1 commit not pushed yet → /pr'
   refute_output --partial 'Branch first'
 }
 
@@ -132,7 +132,8 @@ EOF
   run stop
   run jq -r '.systemMessage' <<<"$output"
   assert_output --partial 'Branch first: you are on main —'
-  assert_output --partial '/pr'
+  assert_output --partial '/pr branches off it'
+  refute_output --partial 'git checkout -b'
   git -C "$REPO" checkout -q -b dev
   run stop s2
   run jq -r '.systemMessage' <<<"$output"
@@ -152,7 +153,7 @@ EOF
   refute_output --partial 'Push:'
 }
 
-@test "hands the push command, -u on a branch's first push, then the pull request step" {
+@test "names the agent's push, a branch's first push included, then the pull request step" {
   touch "$REPO/a.sh" && save "$REPO"
   git clone -q "$REPO" "$BATS_TEST_TMPDIR/clone"
   REPO="$BATS_TEST_TMPDIR/clone"
@@ -160,28 +161,47 @@ EOF
   echo one >"$REPO/a.sh" && save "$REPO"
   run stop
   run jq -r '.systemMessage' <<<"$output"
-  assert_output --partial "Push: 1 commit, first push → git pu""sh -u origin feat/x"
+  assert_output --partial 'Push: 1 commit, first push of feat/x → /pr'
+  refute_output --partial "git pu""sh"
   refute_output --partial 'Pull request'
   git -C "$REPO" "pu""sh" -q -u origin feat/x 2>/dev/null
   run stop s2
   run jq -r '.systemMessage' <<<"$output"
-  assert_output --partial 'Pull request: /pr'
+  assert_output --partial 'Pull request: /pr opens it'
   refute_output --partial 'Push:'
   # Pushed, then changed again: the commit comes before the pull request.
   echo two >"$REPO/a.sh"
   run stop s3
   run jq -r '.systemMessage' <<<"$output"
+  assert_output --partial 'Commit: 1 changed file → /commit'
   refute_output --partial 'Pull request'
 }
 
-@test "a new remote, with no branch yet, takes the first push of the shared branch" {
+@test "a new remote, with no branch yet, takes the owner's first push of the shared branch" {
   git init -q --bare "$BATS_TEST_TMPDIR/remote.git"
   git -C "$REPO" remote add origin "$BATS_TEST_TMPDIR/remote.git"
   touch "$REPO/a.sh" && save "$REPO"
   run stop
   run jq -r '.systemMessage' <<<"$output"
-  assert_output --partial "Push: 1 commit, first push → git pu""sh -u origin main"
+  # The guard refuses agents a push to a shared branch: this one is the owner's.
+  assert_output --partial "Push: 1 commit, first push of main, yours → git pu""sh -u origin main"
   refute_output --partial 'Branch first'
+}
+
+@test "a shared branch with an upstream but no base on the remote: its push stays the owner's" {
+  # The remote holds only dev: no HEAD, no main, so the hook finds no base
+  # to move the commit off to, and the guard refuses agents that push.
+  git -C "$REPO" checkout -q -b dev
+  touch "$REPO/a.sh" && save "$REPO"
+  git init -q --bare "$BATS_TEST_TMPDIR/remote.git"
+  git -C "$REPO" remote add origin "$BATS_TEST_TMPDIR/remote.git"
+  git -C "$REPO" "pu""sh" -q -u origin dev 2>/dev/null
+  git -C "$REPO" branch -q -D main 2>/dev/null || true
+  echo one >"$REPO/a.sh" && save "$REPO"
+  run stop
+  run jq -r '.systemMessage' <<<"$output"
+  assert_output --partial "Push: 1 commit to dev, yours → git pu""sh origin dev"
+  refute_output --partial '→ /pr'
 }
 
 @test "never blocks the stop: the output is a systemMessage only" {

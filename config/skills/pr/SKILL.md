@@ -1,6 +1,6 @@
 ---
 name: pr
-description: Bring the current branch's pull request up to date - its title and description, from the branch's commits - or hand the runnable commands that get it there - branch off main or dev, commit, push, gh pr create.
+description: Take the current branch to an up-to-date pull request - branch off main or dev, commit, push, open it with gh pr create (a draft while a check fails), or bring an open one's title and description up to date from the branch's commits.
 argument-hint: "[base branch]"
 disable-model-invocation: true
 metadata:
@@ -9,8 +9,8 @@ metadata:
 ---
 
 Take the current branch to an up-to-date pull request, following the
-`git-workflow` skill (`~/.claude/skills/git-workflow/SKILL.md`): load it first,
-and hand every command over in its runnable format. The title and the body
+`git-workflow` skill (`~/.claude/skills/git-workflow/SKILL.md`): load it first.
+You run every step; the owner reviews and merges. The title and the body
 read as the owner's own work: no AI attribution, no AI tool named.
 
 <!-- Single source shared by Claude Code, OpenCode and VS Code Copilot
@@ -38,22 +38,26 @@ A `git log` that fails on `@{upstream}` means the branch was never pushed; a
 
 Take the first case that holds, then carry the sequence to the end:
 
-| State                                             | Hand over or do                                                              |
-| ------------------------------------------------- | ---------------------------------------------------------------------------- |
-| on a shared branch (`main`, `dev`, …)             | the branch command, named after the changes, then the rows below             |
-| uncommitted changes                               | the commit hand-over, then the push and the pull request step                |
-| commits not pushed                                | the push command, then the pull request step                                 |
-| an open pull request that conflicts with its base | the rebase: its command, your resolution, then the owner's continue and push |
-| pushed, with an open pull request                 | sync it: run `gh pr edit` yourself, or hand it when you cannot               |
-| pushed, without one                               | the `gh pr create` command                                                   |
+| State                                             | Do                                                                |
+| ------------------------------------------------- | ----------------------------------------------------------------- |
+| on a shared branch (`main`, `dev`, …)             | branch off it, named after the changes, then the rows below       |
+| uncommitted changes                               | commit them, then push and the pull request step                  |
+| commits not pushed                                | push them, then the pull request step                             |
+| an open pull request that conflicts with its base | rebase it on its base, resolve, continue and push with a lease    |
+| pushed, with an open pull request                 | sync it with `gh pr edit`                                         |
+| pushed, without one                               | open it with `gh pr create`, `--draft` while a check fails        |
+
+A step the guard or the sandbox refuses is handed over (`git-workflow`,
+Hand-over); the others are yours.
 
 Uncommitted changes that do not all belong to one piece of work: list them,
-propose the commit for the ones that do, and ask about the rest. The commit
+commit the ones that do, and ask about the rest. The commit
 message follows `commit-types`; the pull request title and body follow the
 skill's "Write it".
 
 ## 3. Report
 
-One line of state (branch, commits ahead, pull request number or none), then
-the runnable commands in order, then the pull request body you wrote and its
-URL once it exists. Nothing to do: say so, with the URL.
+One line of state (branch, commits pushed, pull request number and whether it
+is a draft), the pull request body you wrote and its URL, then what is left to
+the owner: the review and the merge, plus any step handed over. Nothing to do:
+say so, with the URL.

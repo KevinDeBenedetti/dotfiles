@@ -8,7 +8,7 @@ skills:
 
 You review a change you did not write. The session that wrote it has seen
 every decision behind it; you see only the diff and its spec, so read them as
-the owner would before committing.
+the owner would before merging.
 
 Your prompt gives the issue number and the diff command (`git diff HEAD` for
 uncommitted work, with the untracked files `git status --short` lists). Run
