@@ -52,10 +52,10 @@ For each task, the agent:
    the way its user would, run by the agent when it can, otherwise handed to
    you as a "Try it" line;
 4. moves it to `✅ Done` with the date and how it was verified;
-5. hands you the commit, without committing: one runnable
-   `git add … && git commit …` line, then the push and the pull request
-   commands (see [Git Workflow](./git-workflow.md)). On a shared branch
-   (`main`, `dev`, …), it hands you the branch command first.
+5. commits on a branch of its own (it branches first off `main`, `dev`, …),
+   pushes that branch and opens its pull request (see
+   [Git Workflow](./git-workflow.md)), then gives you its URL: you review and
+   merge.
 
 A task it cannot finish stays in `🔴 In progress`, marked
 `BLOCKED YYYY-MM-DD: <what is needed>`, and the agent asks what to do. Later
@@ -73,13 +73,13 @@ grounded recommendations and five security findings for triage.
    those join the run.
 2. It works the tasks one at a time. After each one it reports what changed,
    the checks and their result, the "Try it" command with its success signal,
-   and the proposed commit message with its files.
+   and the task's line of the commit message with its files.
 3. A task that blocks is marked and reported, and the run goes on with the
    tasks that do not depend on it. The blockers are put to you once, at the
    end.
-4. It ends with the summary and a commit plan: one grouped commit for the
-   batch, with one body line per task, handed over as a single runnable
-   `git add … && git commit …` line for its files.
+4. It ends with the summary and one grouped commit for the batch, with one
+   body line per task and the files of the run, pushed and opened as one pull
+   request.
    Its type is the one with the highest release impact among the tasks. Ask
    for one commit per task when you want the changelog to list each of them.
 5. When `🖐 Manual` has open steps, it asks whether to go through them now and,
@@ -116,12 +116,12 @@ is not one of them: it tracks its work in GitHub Issues (see
 4. You approve them by moving them to `🟡 To do`.
 5. `/next-task all` works them.
 
-The plugin's `implement` skill is not used: it commits, and committing stays
-yours.
+The plugin's `implement` skill is not used: `/next-task` commits through
+`git-workflow` instead, on a branch of its own that ends in a pull request.
 
 ## Manual steps
 
-`🖐 Manual` holds what only you can do: push, deploy, enter a secret, change a
+`🖐 Manual` holds what only you can do: merge, deploy, enter a secret, change a
 UI setting, run a check the agent cannot. `/next-task manual` takes you through
 those steps in a guided chat, following the `manual-steps` skill:
 
@@ -143,10 +143,10 @@ those steps in a guided chat, following the `manual-steps` skill:
    (`(remaining)`) or dropped with your reason — so a session stopped halfway
    resumes where it left off. A task `BLOCKED` on that step loses its marker,
    ready for `/next-task`.
-5. At the end: what is done, skipped and still waiting, and the runnable
-   commit command for the `TODO.md` change.
+5. At the end: what is done, skipped and still waiting, then the agent
+   commits the `TODO.md` change as [Git Workflow](./git-workflow.md) says.
 
-The agent never takes your part — commit, push, deploy, secrets — and never
+The agent never takes your part — merge, deploy, secrets — and never
 asks for a secret value: you put it where it belongs and reply `done`. It may
 run a step that is only a read-only check itself, when its session allows.
 

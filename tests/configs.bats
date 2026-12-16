@@ -1097,8 +1097,14 @@ PY
 
 @test "the global agent rules carry the hard rules and stay short" {
   local rules="$CONFIG_DIR/agents/AGENTS.md"
-  run grep -q 'The owner stages, commits and pushes' "$rules"
+  # Agents commit, push their own branch and open its pull request; the merge
+  # stays the owner's.
+  run grep -q 'push it and open its pull request' "$rules"
   assert_success
+  run grep -q 'Never merge' "$rules"
+  assert_success
+  run grep -q 'The owner stages, commits and pushes' "$rules"
+  assert_failure
   run grep -q 'no AI attribution' "$rules"
   assert_success
   run grep -q 'Secrets stay unread and unwritten' "$rules"

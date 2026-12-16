@@ -16,7 +16,7 @@
   - `/new-issue`: files your requests as grouped issues
   - `/audit`: inspects the repository, read-only, and files its findings as issues
   - `/commit`: turns your changes into Conventional Commits that close their issues
-  - `/pr`: hands branch, commit, push and pull request over as commands runnable from the chat
+  - `/pr`: pushes the branch and opens its pull request, for you to review and merge
 - ShellCheck, yamllint and Bats in CI, plus a Docker integration rig for the Debian setup
 
 ## Prerequisites

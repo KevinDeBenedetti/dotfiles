@@ -11,11 +11,13 @@ agent (Claude Code, OpenCode, VS Code Copilot). A project's own `AGENTS.md` /
 
 ## Git
 
-- The owner stages, commits and pushes. Hand each of those steps over as a
-  runnable one-line command (`git-workflow` skill), the message a Conventional
-  Commit (`commit-types` skill). Read-only git and `gh` are yours.
-- Work that ends in a commit starts on a branch of its own, off `main` /
-  `dev`: hand the branch command first.
+- Work that ends in a commit goes on a branch of its own, `<type>/<slug>` off
+  `main` / `dev`. Commit there in Conventional Commits (`commit-types` skill),
+  push it and open its pull request (`git-workflow` skill): the owner reviews
+  and merges.
+- Push only that branch: never a shared one (`main`, `master`, `dev`,
+  `develop`), never a force push but `--force-with-lease` on your own branch,
+  never `--no-verify`. Never merge, approve or enable auto-merge.
 
 ## Writing
 
@@ -42,6 +44,6 @@ agent (Claude Code, OpenCode, VS Code Copilot). A project's own `AGENTS.md` /
 Personal skills are installed for every tool. Load the matching skill before
 the work it covers instead of improvising: `diagnosing-bugs` before fixing
 something broken, `tdd` where the project has tests, `code-review` before a
-hand-over, `grilling` when a request leaves decisions open, `worktree` when
+commit, `grilling` when a request leaves decisions open, `worktree` when
 the session runs in a linked worktree. A denied command is a guardrail: hand
 the command to the owner rather than working around it.
