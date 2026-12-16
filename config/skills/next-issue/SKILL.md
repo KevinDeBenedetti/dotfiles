@@ -122,7 +122,7 @@ command or the project's guardrails.
 | `diagnosing-bugs` | §4, for a bug whose cause is not known yet                                                     |
 | `grilling`        | §4, when the issue is ambiguous or needs the owner's decisions: one round, then carry on       |
 | `tdd`             | §5, for a feature or fix whose behavior a test can state first                                 |
-| `code-review`     | §6, once the checks pass: review the issue's uncommitted changes, fix what it finds, re-verify |
+| `code-review`     | §6, once the checks pass: review the issue's changes, in a fresh context when the tool can     |
 
 ## 4. Understand
 
@@ -157,6 +157,12 @@ command or the project's guardrails.
   production or cluster access) is not a pass: it becomes a manual follow-up
   (§7), with the exact command and its success signal.
 - A failure you cannot fix within the issue's scope is a blocker (§8).
+- Once they pass, the **review** (`code-review` skill) of the issue's
+  uncommitted changes: in a fresh context where the tool has subagents — a
+  reviewer that gets the issue number and the diff command, not how the change
+  was written (Claude Code: the `diff-reviewer` subagent) — by the session
+  itself otherwise. Fix what it finds and re-run the checks; keep its
+  "Look first" hunks for the review brief (§7).
 - Then a **real test**, beyond the automated checks: the one command (or short
   sequence) that exercises the change the way its user would, with what
   success looks like. Run it yourself when your session allows and report the
@@ -186,11 +192,41 @@ command or the project's guardrails.
   `ready-for-human`, starting with `Follow-up of #<number>`, with each step as
   a task-list line (`- [ ]`) giving the exact command — one line, runnable
   from the chat, or where it runs instead — and its success signal.
-- Single mode: hand the commit over as `git-workflow` says — a diff command
-  per file to review, its `git add … && git commit …` command, the message
-  (`commit-types` skill) ending with the footer `Fixes #<number>` (plus a
-  parent's, above) — then the push and the pull request step. Batch mode:
-  the issue's line of the grouped commit (§12).
+- Write the issue's **review brief** (below). Single mode: give it, then hand
+  the commit over as `git-workflow` says — a diff command per file to review,
+  its `git add … && git commit …` command, the message (`commit-types` skill)
+  ending with the footer `Fixes #<number>` (plus a parent's, above) — then the
+  push and the pull request step. Batch mode: keep the brief for the summary,
+  and write the issue's line of the grouped commit (§12).
+
+### Review brief
+
+The owner reviews the diff before committing it; the brief tells them where
+to look. It goes in the chat, before the commit commands, with these sections
+in this order, every time:
+
+```text
+Review brief — #<number> <title>
+Expected:
+- <each line of the issue's "Expected" (else its acceptance criteria)> → <file:line, or the command and its output> | not met: <why>
+Checks:
+- <each command run> → <its result>
+Look first:
+- <file:line> — <why this hunk may be wrong>
+Not verified:
+- <what could not be checked here> → <the command that checks it>
+Size: <N files, +A −D lines>
+```
+
+- **Look first**: the hunks most likely to be wrong, most risky first; the
+  review's findings (§6) go here.
+- **Not verified**: "nothing" only when every line above has its evidence.
+  The same items become the follow-up issue's steps (above).
+- **Size**: the issue's files only, untracked ones included:
+  `git diff --shortstat HEAD -- <files>`, plus `wc -l` of each new file.
+  Above 400 changed lines, lock files and generated files excluded, the brief
+  opens with that number and a proposed split of the issue into tasks; the
+  owner decides.
 
 ## 8. Blocked
 
@@ -294,13 +330,14 @@ the project changes unless the owner asks for it.
 
 - **Single mode**: the issue (done or blocked), files changed, checks run and
   their result, the "Try it" line, follow-up issues created, recommendations
-  filed, security findings, and the hand-over (`git-workflow` skill): the
-  runnable commands in order — branch when shared, `git add … && git commit …`,
-  push, pull request.
+  filed, security findings, the review brief (§7), and the hand-over
+  (`git-workflow` skill): the runnable commands in order — branch when
+  shared, `git add … && git commit …`, push, pull request.
 - **Batch mode**: issues done, issues blocked and what each needs, `needs-info`
   issues skipped, checks, the "Try it" commands still the owner's to run (one
   runnable block each),
-  follow-ups, recommendations and findings, then a **commit plan**:
+  follow-ups, recommendations and findings, one review brief (§7) per issue
+  done, then a **commit plan**:
   one grouped commit for the whole batch, which the owner can check line by
   line and stage in one go.
 

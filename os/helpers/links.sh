@@ -172,6 +172,16 @@ link_shared_configs() {
     done
   fi
 
+  # Claude Code subagents → ~/.claude/agents/, linked one by one (the dir may
+  # hold the owner's own subagents).
+  if [ -d "$config_dir/claude/agents" ]; then
+    mkdir -p "$HOME/.claude/agents"
+    for item in "$config_dir/claude/agents/"*.md; do
+      [ -f "$item" ] || continue
+      link_with_backup "$item" "$HOME/.claude/agents/$(basename "$item")"
+    done
+  fi
+
   # Shared agent skills, each skill folder linked individually into the two
   # personal skill directories the three tools read:
   #   ~/.claude/skills/  → Claude Code (native), OpenCode (Claude compat) and

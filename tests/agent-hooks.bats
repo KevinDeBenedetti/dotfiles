@@ -303,3 +303,16 @@ rtk_rewrite() {
   done
   assert_equal "$(guard_decision "$(jq -n --arg c "rtk $GH api repos/o/r" '{tool_input: {command: $c}}')")" ask
 }
+
+# --- Sandbox network: kept by hand in both Claude files ---
+
+@test "the sandbox network reaches the npm, Python, Go and Rust registries in both Claude files" {
+  local f d
+  for f in settings managed-settings; do
+    for d in registry.npmjs.org pypi.org files.pythonhosted.org proxy.golang.org sum.golang.org \
+      crates.io index.crates.io static.crates.io; do
+      run jq -e --arg d "$d" '.sandbox.network.allowedDomains | index($d)' "$CONFIG_DIR/claude/$f.json"
+      assert_success
+    done
+  done
+}
