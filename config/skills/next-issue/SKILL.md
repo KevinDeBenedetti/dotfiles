@@ -1,6 +1,6 @@
 ---
 name: next-issue
-description: Work the next GitHub issue of the project (or all of them, the next N, or the one named by number or words), verify it, record it on the issue and propose a commit that closes it; `manual` guides you through the issues only you can do.
+description: Work the next GitHub issue of the project (or all of them, the next N, or the one named by number or words), verify it, record it on the issue, commit it and open the pull request that closes it on merge; `manual` guides you through the issues only you can do.
 argument-hint: "[all | N | manual [#number] | #number | issue words]"
 disable-model-invocation: true
 metadata:
@@ -16,14 +16,16 @@ through the issues only they can do (`manual`).
      counterpart is the next-task skill. -->
 
 Everything you write into the project or onto GitHub — code, comments, docs,
-issue text, the proposed commit message — is in English, whatever the
+issue text, the commit message, the pull request — is in English, whatever the
 conversation language, and reads as the owner's own work: no AI attribution,
 no AI tool named.
 
-Every command left to the owner — branch, commit, push, pull request, a "Try
-it" line, a manual step on this machine — is handed over runnable from the
-chat, as the `git-workflow` skill (`~/.claude/skills/git-workflow/SKILL.md`)
-says: one line per `bash` block, complete, in the order to run.
+You branch, commit, push and open the pull request, as the `git-workflow`
+skill (`~/.claude/skills/git-workflow/SKILL.md`) says; the owner reviews and
+merges it. Every command left to the owner — a "Try it" line, a manual step on
+this machine, a git step the guard or the sandbox refuses you — is handed over
+runnable from the chat, as that skill's "Hand-over" says: one line per `bash`
+block, complete, in the order to run.
 
 ## 1. Mode
 
@@ -53,7 +55,7 @@ State the mode — and in batch mode the issues in scope — before starting.
    its conventions and its label names. Without
    them the labels are the defaults below. When the repository has no `done`
    label yet (§7 sets it), create it:
-   `gh label create done --force --color 6F42C1 --description "Finished by an agent: waiting for the owner's commit"`.
+   `gh label create done --force --color 6F42C1 --description "Finished by an agent: waiting for the owner's merge"`.
 3. Run `git status --short` and note the changes already there: they belong to
    no issue and stay out of the commit plan.
 4. Find how the project verifies a change: its `AGENTS.md` / `CLAUDE.md`, then
@@ -67,7 +69,7 @@ State the mode — and in batch mode the issues in scope — before starting.
 | `ready-for-human` | Only the owner can do it                             | the owner (`manual`, §11)    |
 | `needs-info`      | Blocked: waiting for the owner's answer              | nobody, until answered       |
 | `needs-triage`    | Not evaluated yet (agent recommendations too)        | the owner triages            |
-| `done`            | Finished by an agent, waiting for the owner's commit | nobody: the commit closes it |
+| `done`            | Finished by an agent, waiting for the owner's merge  | nobody: the merge closes it  |
 | `urgent`          | Goes first among the candidates                      |                              |
 
 The kind labels `kind/feature`, `kind/user-story` and `kind/task` say an issue's level, not
@@ -105,10 +107,10 @@ is worked and how it closes.
 - Read it whole: `gh issue view <number> --json number,title,body,labels,comments`.
 - Claim it, so an interrupted run leaves a trace, and say which issue you
   picked: `gh issue edit <number> --add-assignee @me`.
-- On a shared branch (`main`, `dev`, … — `git-workflow`), hand the owner the
-  branch command named after the issue (`git checkout -b fix/42-retry-uploads`)
-  and carry on: the commit commands assume it. In batch mode, one branch for
-  the whole run, handed before the first issue.
+- On a shared branch (`main`, `dev`, … — `git-workflow`), branch off it,
+  named after the issue (`git checkout -b fix/42-retry-uploads`); a generated
+  session branch is renamed the same way. In batch mode, one branch for the
+  whole run, made before the first issue.
 - No candidate: say so, with the number of open `needs-info`, `needs-triage`
   and `ready-for-human` issues (`/next-issue manual` takes the last), and stop.
 
@@ -122,7 +124,7 @@ command or the project's guardrails.
 | `diagnosing-bugs` | §4, for a bug whose cause is not known yet                                                     |
 | `grilling`        | §4, when the issue is ambiguous or needs the owner's decisions: one round, then carry on       |
 | `tdd`             | §5, for a feature or fix whose behavior a test can state first                                 |
-| `code-review`     | §6, once the checks pass: review the issue's uncommitted changes, fix what it finds, re-verify |
+| `code-review`     | §6, once the checks pass: review the issue's changes, in a fresh context when the tool can     |
 
 ## 4. Understand
 
@@ -146,8 +148,8 @@ command or the project's guardrails.
 - Add or update tests for the behavior you changed.
 - Update what the change makes stale: `docs/` (`docs-hub` skill), `README.md`
   (`readme` skill), comments and examples.
-- Follow the project's guardrails. The owner stages, commits, pushes and
-  closes; secrets stay unread.
+- Follow the project's guardrails: secrets stay unread, and the merge — which
+  closes the issue — is the owner's.
 
 ## 6. Verify
 
@@ -157,17 +159,33 @@ command or the project's guardrails.
   production or cluster access) is not a pass: it becomes a manual follow-up
   (§7), with the exact command and its success signal.
 - A failure you cannot fix within the issue's scope is a blocker (§8).
+- Once they pass, the **review** (`code-review` skill) of the issue's
+  uncommitted changes: in a fresh context where the tool has subagents — a
+  reviewer that gets the issue number and the diff command, not how the change
+  was written (Claude Code: the `diff-reviewer` subagent) — by the session
+  itself otherwise. Fix what it finds and re-run the checks; keep its
+  "Look first" hunks for the review brief (§7).
 - Then a **real test**, beyond the automated checks: the one command (or short
   sequence) that exercises the change the way its user would, with what
   success looks like. Run it yourself when your session allows and report the
   output; otherwise hand it to the owner, runnable, as the issue's "Try it"
   line.
 
-## 7. Record
+## 7. Commit and record
 
-- Comment on the issue: what changed, how it was verified, and that the change
-  waits in the working tree for the owner's commit. At most ~10 lines; the
-  detail goes in the commit message. Every body you pass to `gh` — this
+- Write the issue's **review brief** (below).
+- Single mode: commit the issue's files as `git-workflow` says (Commit): the
+  exact paths, the changes noted in §2 left out, the message (`commit-types`
+  skill) ending with the footer `Fixes #<number>` (plus a parent's, below).
+  Then push the branch and open its pull request — or sync the open one —
+  its body carrying the brief and ending with the same footers. Batch mode:
+  keep the brief for the run's pull request, and write the issue's line of
+  the grouped commit, made at the end of the run (§12).
+- Comment on the issue: what changed, how it was verified, and where it
+  waits for the owner's review and merge — the pull request's URL, or in
+  batch mode the run's coming pull request. At most ~10 lines; the detail
+  goes in the commit message and the pull request. Every body you pass to
+  `gh` — this
   comment, an issue you create, an edited body — goes through a file, as
   `git-workflow` says (`ISSUE_BODY.md` in the git directory):
 
@@ -178,27 +196,53 @@ command or the project's guardrails.
   (`gh issue edit <number> --remove-label ready-for-agent --add-label done`):
   the next run does not pick it again, and a project board that mirrors the
   labels shows it in its Done column. The issue stays open: it closes when the
-  owner's commit reaches the default branch. When it was its parent's last
-  open child, swap the parent's label for `done` too, and so on up the tree,
-  and the commit carries their footers (`hierarchy.md`, Closing the tree).
+  owner merges the pull request into the default branch. When it was its
+  parent's last open child, swap the parent's label for `done` too, and so on
+  up the tree, and the commit carries their footers (`hierarchy.md`, Closing
+  the tree).
 - Whatever only the owner can do afterwards — deploy, apply, a UI setting, a
   secret, a check you could not run — becomes one new issue labelled
   `ready-for-human`, starting with `Follow-up of #<number>`, with each step as
   a task-list line (`- [ ]`) giving the exact command — one line, runnable
   from the chat, or where it runs instead — and its success signal.
-- Single mode: hand the commit over as `git-workflow` says — a diff command
-  per file to review, its `git add … && git commit …` command, the message
-  (`commit-types` skill) ending with the footer `Fixes #<number>` (plus a
-  parent's, above) — then the push and the pull request step. Batch mode:
-  the issue's line of the grouped commit (§12).
+
+### Review brief
+
+The owner reviews the pull request before merging it; the brief tells them
+where to look. It goes in the pull request body, under `## Review brief`
+(below the template's sections), and in the chat with the pull request's URL,
+with these sections in this order, every time:
+
+```text
+Review brief — #<number> <title>
+Expected:
+- <each line of the issue's "Expected" (else its acceptance criteria)> → <file:line, or the command and its output> | not met: <why>
+Checks:
+- <each command run> → <its result>
+Look first:
+- <file:line> — <why this hunk may be wrong>
+Not verified:
+- <what could not be checked here> → <the command that checks it>
+Size: <N files, +A −D lines>
+```
+
+- **Look first**: the hunks most likely to be wrong, most risky first; the
+  review's findings (§6) go here.
+- **Not verified**: "nothing" only when every line above has its evidence.
+  The same items become the follow-up issue's steps (above).
+- **Size**: the issue's files only, untracked ones included, measured before
+  the commit: `git diff --shortstat HEAD -- <files>`, plus `wc -l` of each new
+  file. Above 400 changed lines, lock files and generated files excluded, the
+  brief opens with that number and a proposed split of the issue into tasks;
+  the owner decides.
 
 ## 8. Blocked
 
 When an issue cannot be finished — a failing check you cannot fix, a missing
 decision or access, out of scope, too risky:
 
-- Leave it unfinished and open, and leave your partial changes in place; list
-  them.
+- Leave it unfinished and open, and leave your partial changes in place,
+  uncommitted; list them.
 - Comment what is needed, starting with `BLOCKED:`, then swap its label:
   `gh issue edit <number> --remove-label ready-for-agent --add-label needs-info`.
 - Stop and ask the owner: what went wrong, what you tried, the options you see.
@@ -294,21 +338,21 @@ the project changes unless the owner asks for it.
 
 - **Single mode**: the issue (done or blocked), files changed, checks run and
   their result, the "Try it" line, follow-up issues created, recommendations
-  filed, security findings, and the hand-over (`git-workflow` skill): the
-  runnable commands in order — branch when shared, `git add … && git commit …`,
-  push, pull request.
+  filed, security findings, the review brief (§7), the branch, the commit
+  and the pull request's URL (`git-workflow`, Report), and what is left to
+  the owner: the review and the merge, plus any step handed over.
 - **Batch mode**: issues done, issues blocked and what each needs, `needs-info`
   issues skipped, checks, the "Try it" commands still the owner's to run (one
-  runnable block each),
-  follow-ups, recommendations and findings, then a **commit plan**:
-  one grouped commit for the whole batch, which the owner can check line by
-  line and stage in one go.
+  runnable block each), follow-ups, recommendations and findings, one review
+  brief (§7) per issue done — the run's pull request carries them all — then
+  the **grouped commit**: one commit for the whole batch, which the owner
+  reviews line by line in the pull request.
 
   ```text
   <type>: <what the batch does, in a few words>
 
   - #<number> <what changed for that issue, in one line>
-  - #<number> …
+  - …
 
   Fixes #<number>
   Fixes #<number>
@@ -317,20 +361,17 @@ the project changes unless the owner asks for it.
   One body line and one `Fixes #<number>` footer per issue done, plus a
   footer for each parent the batch completes (`hierarchy.md`); a blocked
   issue gets neither. The type is the one with the highest release impact
-  among the issues' own (`commit-types` skill: a breaking change, then `feat`,
-  then `fix`, `perf`, then the hidden types): one commit is one changelog
-  line, so say which issues that line leaves out. Then the hand-over
-  (`git-workflow` skill): one runnable `git add … && git commit …` line with
-  the files of the run and that message — one `-m` per paragraph, `$'…'` for
-  the multi-line ones — then the push and the pull request step. The files
-  that already had changes (§2) stay out of it; one the run changed too goes
-  hunk by hunk with `git add -p`, in a terminal.
+  among the issues' own (`commit-types` skill: a breaking change, then
+  `feat`, then `fix`, `perf`, then the hidden types): one commit is one
+  changelog line, so say which issues that line leaves out. Commit it as
+  `git-workflow` says (Commit), with the files of the run and that message,
+  one `-m` per paragraph, `$'…'` for the multi-line ones; then push the
+  branch and open its pull request, or sync the open one. End with the commit (hash and
+  header), the pull request's URL and what is left to the owner: the review
+  and the merge, plus any step handed over.
 
-  Give one commit per issue instead only when the owner asks for it: in order,
-  one `git add … && git commit …` line per issue, each with its message, its
-  `Fixes #<number>` footer and its files, flagging the files several issues
-  changed. The project's hooks may test the staged
-  content only, so a test is always staged with the change it covers.
+  Make one commit per issue instead only when the owner asks for it: in order,
+  each with its message, its `Fixes #<number>` footer and its files.
 - In both, list the changes that were there before the run (§2) apart: they
   are in no commit.
 - When `ready-for-human` issues are open, end with `/next-issue manual`.

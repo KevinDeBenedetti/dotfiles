@@ -49,7 +49,9 @@ tools by `os/helpers/links.sh`. Use them instead of improvising.
   `todo-md`, `manual-steps`, `debug-action`, `worktree`;
 - engineering, adapted from mattpocock/skills (`config/skills/NOTICE.md`):
   `diagnosing-bugs`, `tdd`, `code-review`, `grilling`, `codebase-design`,
-  `domain-modeling`, `prototype`, `research`, `writing-for-agents`.
+  `domain-modeling`, `prototype`, `research`, `writing-for-agents`. In
+  Claude Code, `/next-issue` runs `code-review` in the `diff-reviewer`
+  subagent (`config/claude/agents/`), a context that did not write the change.
 
 **User-invoked** (the owner types `/<name>`; never load one on your own):
 `next-task`, `next-issue`, `new-issue`, `audit`, `commit`, `pr`, `explain`.
@@ -58,10 +60,9 @@ tools by `os/helpers/links.sh`. Use them instead of improvising.
 `manual-steps`. `/next-issue` is its twin over GitHub issues, and the one this
 repository uses. `/audit` inspects the whole repository, read-only, and files
 its findings as `needs-triage` issues. `/new-issue` files the owner's own
-requests as issues, grouped by change. `/commit` hands the uncommitted changes
-over as Conventional Commits, each tied to the issue it closes. `/pr` brings
-the current branch's pull request up to date, or hands the commands that get
-it there.
+requests as issues, grouped by change. `/commit` commits the uncommitted changes
+as Conventional Commits, each tied to the issue it closes. `/pr` pushes the
+current branch and opens its pull request, or brings it up to date.
 
 Rules for editing skills: edit them in `config/skills/<name>/` only (never in
 `~/.claude/skills/`), no tool-specific syntax, `SKILL.md` under ~500 lines.
@@ -73,9 +74,14 @@ above when adding one.
 
 ## Guardrails (hard rules)
 
-- **Never run `git commit` or `git push`.** The owner commits and pushes,
-  often from the chat. Hand the commit over as runnable commands instead
-  (`git-workflow`, with the message following `commit-types`).
+- **Commit and push your own branch, never merge.** Work goes on a
+  `<type>/<slug>` branch off `main`, committed as `commit-types` says, pushed
+  with `git push -u origin <branch>` and opened as a pull request
+  (`git-workflow`): the owner reviews and merges.
+  `config/claude/hooks/git-guard.sh` refuses a push
+  to `main` or another shared branch, a force push (`--force-with-lease` on
+  your branch stays allowed), `--no-verify` and every merge; approving a pull
+  request or enabling auto-merge is the owner's too.
 - **Write as the owner**: commit messages, pull requests, issues and comments
   read as the owner's own work, with no AI attribution: no "Generated with …"
   line, no `Co-Authored-By` naming an AI, and no AI tool named in them, a
@@ -99,7 +105,7 @@ Tickets are GitHub issues of this public repository, worked by `/next-issue`; wr
 
 ### Triage labels
 
-The five default labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), plus `urgent` and `done` (finished by an agent, waiting for the owner's commit). See `.agents/triage-labels.md`.
+The five default labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), plus `urgent` and `done` (finished by an agent, waiting for the owner's merge). See `.agents/triage-labels.md`.
 
 ### Domain docs
 

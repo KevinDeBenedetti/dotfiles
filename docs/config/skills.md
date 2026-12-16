@@ -114,7 +114,7 @@ The `writing-for-agents` skill holds the full method.
 | Skill                                             | Purpose                                                                    |
 | ------------------------------------------------- | -------------------------------------------------------------------------- |
 | [`commit-types`](#)                               | Conventional Commits format and type for every commit message, in English  |
-| [`git-workflow`](./git-workflow.md)               | Branch, commit, push and pull request handed over as runnable commands     |
+| [`git-workflow`](./git-workflow.md)               | Branch, commit, push and open the pull request; the owner merges           |
 | [`readme`](#)                                     | Generate or restructure a `README.md` to the canonical repo architecture   |
 | [`docs-hub`](#)                                   | Edit `docs/` following the kevindebenedetti.github.io hub contract         |
 | [`todo-md`](./todo-workflow.md)                   | English-only format of a project's `TODO.md`, used by `/next-task`         |
@@ -126,7 +126,7 @@ The `writing-for-agents` skill holds the full method.
 
 Adapted from [mattpocock/skills](https://github.com/mattpocock/skills) (MIT,
 notice in `config/skills/NOTICE.md`), rewritten for these conventions: the
-owner commits, the wording is tool-neutral, and `code-review` takes
+owner merges, the wording is tool-neutral, and `code-review` takes
 uncommitted work.
 
 | Skill                | Purpose                                                                         |
@@ -149,13 +149,18 @@ uncommitted work.
 | [`/next-issue`](./issue-workflow.md)                         | The same over GitHub issues, picked by label and recorded as comments             |
 | [`/new-issue`](./issue-workflow.md#filing-your-own-requests) | File your own requests as features, user stories and tasks, deduplicated          |
 | [`/audit`](./issue-workflow.md#auditing-a-repository)        | Inspect a whole repository, read-only, and file findings as a tree for triage     |
-| [`/commit`](./git-workflow.md#commit)                        | Group changes into Conventional Commits; hand a diff per file, then the commands  |
-| [`/pr`](./git-workflow.md)                                   | Bring the branch's pull request up to date, or hand the commands that get there   |
+| [`/commit`](./git-workflow.md#commit)                        | Group changes into Conventional Commits that close their issues, and commit them  |
+| [`/pr`](./git-workflow.md#pr)                                | Push the branch and open its pull request, or bring it up to date                 |
 | [`/explain`](#)                                              | Explain a file, a command or the selection in plain terms                         |
 
 The workflow commands load the engineering skills at fixed steps:
 `/next-task` and `/next-issue` use `diagnosing-bugs`, `grilling`, `tdd` and
-`code-review`; `/audit` uses one per lens.
+`code-review`; `/audit` uses one per lens. `/next-issue` asks for its review in
+a fresh context where the tool has subagents: in Claude Code, the
+`diff-reviewer` subagent (`config/claude/agents/diff-reviewer.md`, linked into
+`~/.claude/agents/`) gets the issue number and the diff command, applies
+`code-review` with read-only tools and reports; the session fixes what it finds.
+Elsewhere the session reviews its own change.
 
 They also run without being asked:
 
@@ -169,8 +174,9 @@ They also run without being asked:
 
 ## Global rules
 
-`config/agents/AGENTS.md` holds the rules that apply in every project: the
-owner commits and pushes, everything written reads as the owner's own work,
+`config/agents/AGENTS.md` holds the rules that apply in every project: agents
+commit and push a branch of their own and open its pull request, the owner
+merges, everything written reads as the owner's own work,
 secrets stay unread, `kubectl` is read-only. It is linked to the user-level
 instruction file of each tool (table above), so the three read the same text
 on every session. A project's own `AGENTS.md` / `CLAUDE.md` adds to it.

@@ -29,7 +29,7 @@ gh label create needs-triage    --force --color FBCA04 --description "Not evalua
 gh label create needs-info      --force --color D876E3 --description "Blocked: waiting for the owner's answer"
 gh label create ready-for-agent --force --color 0E8A16 --description "Approved and specified: /next-issue works it"
 gh label create ready-for-human --force --color 1D76DB --description "Only the owner can do it: /next-issue manual"
-gh label create done            --force --color 6F42C1 --description "Finished by an agent: waiting for the owner's commit"
+gh label create done            --force --color 6F42C1 --description "Finished by an agent: waiting for the owner's merge"
 gh label create wontfix         --force --color FFFFFF --description "Will not be actioned"
 gh label create urgent          --force --color B60205 --description "Goes first among the ready-for-agent issues"
 ```
@@ -40,7 +40,7 @@ gh label create urgent          --force --color B60205 --description "Goes first
 | `ready-for-human` | Only the owner can do it                      | `/next-issue manual`         |
 | `needs-info`      | Blocked: waiting for the owner's answer       | nobody, until answered       |
 | `needs-triage`    | Not evaluated yet (agent recommendations too) | the owner triages            |
-| `done`            | Finished by an agent, waiting for your commit | nobody: the commit closes it |
+| `done`            | Finished by an agent, waiting for your merge  | nobody: the merge closes it  |
 | `wontfix`         | Will not be actioned                          | nobody                       |
 | `urgent`          | Goes first among the candidates               |                              |
 
@@ -98,7 +98,7 @@ project has a `Stage` field that mirrors the labels:
 | `Ready for agent` | `ready-for-agent`                                     |
 | `Ready for human` | `ready-for-human`                                     |
 | `Won't fix`       | `wontfix`, open or closed                             |
-| `Done`            | `done` (finished, waiting for your commit), or closed |
+| `Done`            | `done` (finished, waiting for your merge), or closed  |
 
 A closed issue carries no triage label: closed as completed (a drag to
 `Done`, a `Fixes #<number>` commit, the close button) or as a duplicate, it loses them all,
@@ -138,24 +138,51 @@ number. For each issue, the agent:
 
 1. assigns it to you, so an interrupted run leaves a trace;
 2. implements it, with its tests and the docs it makes stale;
-3. runs the project's checks, then a real test: the command that exercises the
-   change the way its user would, run by the agent when it can, otherwise
-   handed to you as a "Try it" line;
+3. runs the project's checks, has the change reviewed (`code-review`, by a
+   reviewer that did not write it where the tool has subagents: Claude Code's
+   `diff-reviewer`) and fixes what the review finds, then a real test: the
+   command that exercises the change the way its user would, run by the agent
+   when it can, otherwise handed to you as a "Try it" line;
 4. comments on the issue what changed and how it was verified, and removes
    `ready-for-agent`;
-5. hands you the commit, without committing: one runnable
-   `git add … && git commit …` line whose message ends with `Fixes #<number>`,
-   then the push and the pull request commands (see
-   [Git Workflow](./git-workflow.md)). On a shared branch (`main`, `dev`, …),
-   it hands you the branch command first, named after the issue.
+5. gives you its review brief (below), then commits on a branch of its own,
+   named after the issue (it branches first off `main`, `dev`, …), with a
+   message ending in `Fixes #<number>`, pushes that branch and opens its pull
+   request (see [Git Workflow](./git-workflow.md)), then gives you its URL.
 
-The issue stays open until your commit reaches the default branch: GitHub then
-closes it through the `Fixes` footer. The agent never closes an issue.
+The issue stays open until you merge the pull request: GitHub then closes it
+through the `Fixes` footer. The agent never closes an issue, and never merges.
 
-After a batch (`/next-issue all`, or a number), the summary proposes one
-grouped commit instead of one per issue: a body line and a `Fixes #<number>`
-footer for each issue done, handed over as a single runnable
-`git add … && git commit …` line for the files of the run.
+### Review brief
+
+Every issue reaches you with the same brief, in the chat, so your review starts
+from where the risk is rather than from the raw diff:
+
+```text
+Review brief — #42 Retry uploads on 503 (src/upload.ts)
+Expected:
+- Retry a 503 up to 3 times → src/upload.ts:88; tests/upload.test.ts:41 passes
+- Log each retry → not met: the logger has no warn level yet (#57)
+Checks:
+- make ci → 214 tests, 0 failed
+Look first:
+- src/upload.ts:92 — the backoff resets on each call, not each upload
+Not verified:
+- A real 503 from the storage API → curl -i "$UPLOAD_URL" during a maintenance window
+Size: 3 files, +64 −12 lines
+```
+
+**Expected** takes each line of the issue's "Expected" with the evidence
+that meets it; **Look first** carries the reviewer's findings, most risky
+first; **Not verified** names the command that would check what the agent
+could not. Above 400 changed lines (lock and generated files excluded) the
+brief opens with the count and a proposed split of the issue, and you decide.
+A batch gives one brief per issue in its summary. The issue comment stays
+short (about ten lines).
+
+After a batch (`/next-issue all`, or a number), the agent makes one grouped
+commit instead of one per issue: a body line and a `Fixes #<number>` footer
+for each issue done, with the files of the run, in one pull request.
 Its type is the one with the highest release impact among the issues, since
 one commit gives one changelog line. Ask for one commit per issue when you
 want the changelog to list each of them.

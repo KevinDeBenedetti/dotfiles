@@ -14,10 +14,10 @@ Such a session starts on a branch named for it:
 
 While that branch has no upstream (`git config branch.<name>.merge` prints
 nothing), rename it after the work as soon as you know what the work is,
-before the first change — yours to run, since nothing outside this worktree
-knows the name yet:
+before the first change, and in any case before its first push, since
+nothing outside this worktree knows the name yet:
 
-```bash
+```sh
 git branch -m fix/login-redirect-safari
 ```
 

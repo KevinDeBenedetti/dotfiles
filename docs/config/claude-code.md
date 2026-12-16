@@ -13,6 +13,7 @@ User-level Claude Code settings and the system-wide managed policy.
 | `config/claude/settings.json`         | `~/.claude/settings.json`                                                        | symlink           |
 | `config/claude/managed-settings.json` | `/Library/Application Support/ClaudeCode/` (macOS) / `/etc/claude-code/` (Linux) | copy (root-owned) |
 | `config/claude/hooks/*`               | `~/.claude/hooks/`                                                               | symlink           |
+| `config/claude/agents/*.md`           | `~/.claude/agents/`                                                              | symlink           |
 
 > Agent skills, the slash commands among them, live in `config/skills/` and
 > are linked into `~/.claude/skills/`; the global rules of
@@ -121,11 +122,14 @@ covers them.
 strays from the request. It only takes effect from user settings, never from a
 project's `.claude/settings.json`. Deny rules, `ask` rules and the sandbox
 apply unchanged, and `AskUserQuestion` still waits for an answer. `Shift+Tab`
-switches mode for one session; `/permissions` → *Recently denied* retries an
+switches mode for one session; `/permissions` → *Recently blocked* retries an
 action the classifier refused.
 
 Pre-approved commands (`curl`, `git`, `docker`, read-only `gh` and `kubectl`, …)
-so neither the classifier nor a prompt is involved, and hard denies:
+skip the classifier and the prompt, except the broad ones: on entering auto
+mode Claude Code drops the allow rules that grant arbitrary code execution
+(interpreters such as `python *` or `bash *`, package-manager runs), and the
+classifier reviews those commands while the mode is on. Hard denies:
 
 - merging a pull request (`gh pr merge`) — the owner reviews and merges; the
   agent commits, pushes its own branch and opens the pull request, within the
@@ -142,10 +146,12 @@ so neither the classifier nor a prompt is involved, and hard denies:
 `gh run list`, …). Its writes, the issue writes of
 [`/next-issue`](./issue-workflow.md) included, go to the classifier: that
 command reads issues of a public repository, and the classifier blocks a write
-the request did not ask for. A `gh api` call asks first when it sets a method
-or a body (`-X` / `--method`, `-f` / `--raw-field`, `-F` / `--field`,
-`--input`, or `-i`, which clusters with them as in `-iX DELETE`): through the
-REST API it can push, merge or delete. A plain `gh api` GET goes to the
+the request did not ask for. The `autoMode.allow` entry below tells it that
+commenting on, labelling, editing and creating issues of the working
+repository is routine; closing and deleting are not. A `gh api` call asks
+first when it sets a method or a body (`-X` / `--method`, `-f` /
+`--raw-field`, `-F` / `--field`, `--input`, or `-i`, which clusters with
+them as in `-iX DELETE`): through the REST API it can push, merge or delete. A plain `gh api` GET goes to the
 classifier, like any `gh` command no rule names; OpenCode and Copilot, which
 have no classifier behind their rules, ask before every `gh api`. These ask first too:
 `gh pr merge`, `gh auth status` (`--show-token` prints the token),
@@ -171,13 +177,92 @@ allowed with leading flags (`Bash(kubectl * get *)` matches `kubectl -n vault
 get pods`): mutating verbs and Secret reads stay denied by the hooks whatever
 precedes them.
 
+#### Auto mode
+
+By default the classifier trusts only the working directory and the current
+repository's remotes: the owner's other repositories, the directories the
+sandbox lets agents write and the registries in use look external to it, and
+it blocks actions on them. The `autoMode` block describes that environment to
+it, in prose, one fact per line:
+
+- `environment`: the owner's GitHub account and its public repositories, the
+  directories of `sandbox.filesystem.allowWrite`, the package and container
+  registries, and what this machine is used for;
+- `allow`: the issue writes of the issue skills on the working repository.
+
+Each list starts with `"$defaults"`, where Claude Code splices its built-in
+entries: a list without it replaces them (`tests/configs.bats` checks it). The
+classifier reads `autoMode` from user and managed settings only, never from a
+project's. No host name or IP address goes there that is not already in this
+repository.
+
+Check the block after each change: `claude auto-mode config` prints the lists
+with it applied, and `claude auto-mode critique` flags ambiguous, redundant or
+too broad entries. It matters beyond each single action: after 3 blocks in a
+row or 20 in a session, auto mode pauses and Claude Code prompts again. Refine
+the lists from the [permission log](#permission-log).
+
 ### Sandbox
 
 Filesystem sandbox enabled, with `.env` files and the secrets above excluded,
 plus a `network.allowedDomains` allowlist (see precedence below). Tool caches
-(`~/.cache`, Go's build and module caches, bun's install cache) are writable,
-so tools use their normal caches instead of Claude redirecting them through
-`PATH=` / `*_CACHE=` prefixes, which no allow rule can match.
+(`~/.cache`, Go's build and module caches, bun's install cache, Cargo's
+`~/.cargo/registry` and `~/.cargo/git`) are writable, so tools use their
+normal caches instead of Claude redirecting them through `PATH=` /
+`*_CACHE=` prefixes, which no allow rule can match.
+
+The allowlist holds GitHub, the container registries, the Terraform registry
+and HashiCorp releases, and the package registries an install needs:
+
+| Ecosystem | Hosts                                               |
+| --------- | --------------------------------------------------- |
+| npm       | `registry.npmjs.org`                                |
+| Python    | `pypi.org`, `files.pythonhosted.org`                |
+| Go        | `proxy.golang.org`, `sum.golang.org`                |
+| Rust      | `crates.io`, `index.crates.io`, `static.crates.io`  |
+
+`allowUnsandboxedCommands` is `false`, so a host missing here has no fallback:
+the install fails and the agent hands the command over. The package registries
+are in `managed-settings.json` too, kept by hand in both files
+(`tests/agent-hooks.bats` checks them).
+
+#### Docker
+
+The Docker CLI reaches its daemon through a Unix socket
+(`~/.docker/run/docker.sock` with Docker Desktop), which the sandbox blocks:
+`docker ps` fails there with `permission denied while trying to connect to the
+docker API`, although `Bash(docker *)` is allowed. `sandbox.excludedCommands`
+takes what running and observing a dev stack needs out of the sandbox, by
+subcommand:
+
+- Compose's lifecycle and read-only subcommands: `docker compose` `up`,
+  `down`, `start`, `stop`, `restart`, `build`, `pull`, `ps`, `logs` and
+  `images` (not `config`, which prints the Compose file with the `.env`
+  values filled in);
+- the read-only verbs `docker ps`, `docker logs`, `docker inspect` and
+  `docker images`;
+- the `rtk docker …` twins of those `rtk hook claude` rewrites first
+  (`compose ps`, `compose logs`, `compose build`, `ps`, `logs`, `images`).
+
+An excluded command runs unsandboxed, with the owner's access, and still goes
+through the permission rules. The Docker daemon can mount any path of the
+machine, so `run`, `exec` and `cp` stay sandboxed, plain or through
+`docker compose`, as does a wildcard over a whole group (`docker *`,
+`docker compose *`): `tests/configs.bats` accepts no entry outside the list
+above, and no list at all. No socket is opened with
+`network.allowUnixSockets` either. Two exposures remain. A Compose file:
+`docker compose up` starts what it describes, host-path mounts and privileged
+services included, so read a project's Compose file before letting an agent
+run it. And the containers' environment: `docker inspect` and the logs can
+show values a service reads from an `.env` file the sandbox hides. A global
+option before the subcommand (`docker compose -f other.yml up`) matches no
+entry and stays sandboxed.
+
+Claude Code keeps a matching command sandboxed when the call holds more than
+excluded commands: a `cd`, `pushd` or `popd` anywhere in it
+(`cd app && docker compose up`), a redirection (`docker logs web > out.log`),
+a subshell, a command substitution or a full path to the binary. Run the
+excluded command alone, from the project's directory.
 
 `sandbox.enableWeakerNetworkIsolation` is on: without it, Go tools such as
 `gh` cannot verify TLS certificates inside the macOS sandbox
@@ -214,6 +299,7 @@ Changes made in the working copy go live only after review, commit and
 | `SessionStart`     | `skill-context.sh`   | Tells Claude which skills to load unasked (`worktree` in a worktree) and to branch off a shared branch first       |
 | `SessionStart`     | `worktree-env.sh`    | In a linked worktree, links the main checkout's env files (`wt env`) and names them to Claude                      |
 | `UserPromptSubmit` | `skill-router.sh`    | Names the skills a prompt matches (at most two); the next git step after yours; renames the session's branch      |
+| `PermissionRequest`, `PermissionDenied` | `permission-log.sh` | Logs each permission prompt and each auto mode classifier denial to `~/.claude/permission-log.jsonl`; decides nothing |
 
 `git-guard.sh` lets the agent commit, push a branch of its own
 (`git push -u origin <branch>`, `--force-with-lease` after a rebase) and open
@@ -296,6 +382,29 @@ session or the prompt; neither blocks anything. They need no plugin, and
 
 `DOTFILES_SKILL_ROUTER=off` in the `env` block silences both.
 
+#### Permission log
+
+`permission-log.sh` records what interrupts a session in auto mode: a
+`PermissionRequest` fires when Claude Code is about to show a permission
+prompt, a `PermissionDenied` when the classifier blocks a call (the reason
+comes with it). It appends one JSON line per event to
+`~/.claude/permission-log.jsonl`, created with mode 600: `time`, `event`,
+`tool`, `input` (the command, else the path or URL, cut to 300 characters),
+`cwd`, `mode` and, for a denial, `reason`. It prints nothing and always exits
+0, so it never approves or denies anything. A sandboxed command's network
+request is not a permission request: a host missing from the allowlist fails
+in the command, and never reaches the log.
+
+The most frequent prompts and denials, by tool and command prefix:
+
+```sh
+jq -r '[.event, .tool, (.input | split(" ")[0:2] | join(" "))] | @tsv' ~/.claude/permission-log.jsonl | sort | uniq -c | sort -rn | head -20
+```
+
+Each frequent line is a candidate for an allow rule, an `autoMode` entry or a
+sandbox host. `DOTFILES_PERMISSION_LOG=off` in the `env` block stops the log;
+`tests/permission-log-hook.bats` covers the hook.
+
 #### Worktree env hook
 
 A `claude --worktree <name>` session starts in a fresh checkout without the
@@ -311,6 +420,20 @@ checkout, outside git, when the script is missing, or when nothing new was
 linked on resume, after `/clear` or after a compaction. It never reads a file's content and always
 exits 0. `tests/worktree-env-hook.bats` covers it. The whole workflow is in
 [Worktrees](./worktrees.md).
+
+### Subagents
+
+`config/claude/agents/` holds the subagents, each linked into
+`~/.claude/agents/` one by one, beside your own.
+
+`diff-reviewer` reviews a finished issue for `/next-issue` (§6 of the skill)
+in a context of its own: it gets the issue number and the diff command, not
+the conversation that wrote the change, and applies the `code-review` skill,
+preloaded through its `skills` field. Its tools are `Read`, `Grep`, `Glob` and
+`Bash`; Bash could still change a file, so its instructions limit it to
+commands that read. It reports the Standards and Spec axes and the hunks to
+look at first, which feed the review brief; the calling session fixes what it
+finds. `tests/configs.bats` checks its frontmatter.
 
 ### Plugins
 
@@ -355,6 +478,46 @@ truncated. Delete an entry to make the skill visible again.
 
 `disableClaudeAiConnectors: true` keeps the claude.ai connectors (Gmail, Google
 Calendar, …) out of Claude Code; they stay available on claude.ai.
+
+### Models
+
+| Key             | Value   | Effect                                                      |
+| --------------- | ------- | ----------------------------------------------------------- |
+| `model`         | `opus`  | Main model of every session; the alias follows new releases |
+| `effortLevel`   | `high`  | Effort of an older model with no entry (see below)          |
+| `modelSettings` | —       | Effort per model ID (table below)                           |
+| `advisorModel`  | `fable` | Advisor of every new session                                |
+
+| Model ID            | `effortLevel` |
+| ------------------- | ------------- |
+| `claude-opus-5-5`   | `medium`      |
+| `claude-sonnet-5-5` | `medium`      |
+| `claude-fable-5-1`  | `xhigh`       |
+| `claude-fable-5-2`  | `medium`      |
+
+A model's `modelSettings` entry wins over the top-level `effortLevel`. In user
+settings, Claude Code ignores the top-level key for Opus 5.5, Sonnet 5.5,
+Haiku 5.5, Fable 5.2 and newer models, so those take their level from
+`modelSettings` only; `/effort <level>` saves the level there for the active
+model.
+
+The [advisor](https://code.claude.com/docs/en/advisor) is a stronger model
+the session consults before hard decisions. The `fable` alias resolves to
+Fable 5.2 (Claude Code v2.1.321 or later), an accepted advisor for Opus 5.5.
+`advisorModel` sits in user settings because `claude agents` takes no advisor
+flag among its dispatch defaults: a dispatched session reads this key like any
+`claude` started in its directory. `/advisor <model>` in a local session
+writes the key through the symlink (a pick from a Remote Control client
+applies to that session only); `claude --advisor <model>` overrides it for a
+single session (the flag is not listed by `claude --help`).
+
+::: warning
+If the account asks for the Fable usage-credits consent, Claude Code sends
+requests without the advisor until it is accepted: run `/model fable` once and
+accept it.
+`CLAUDE_CODE_DISABLE_ADVISOR_TOOL` must stay unset: it turns the advisor off
+whatever the key says.
+:::
 
 ## Settings precedence and the sandbox allowlist
 

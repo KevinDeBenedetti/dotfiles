@@ -408,6 +408,71 @@ profile_value() {
   assert_file_executable "$CONFIG_DIR/claude/hooks/worktree-env.sh"
 }
 
+@test "claude permission log hook is wired for prompts and classifier denials" {
+  local s="$CONFIG_DIR/claude/settings.json" event
+  for event in PermissionRequest PermissionDenied; do
+    run jq -r --arg e "$event" '[.hooks[$e][]?.hooks[] | select(.command | contains(".claude/hooks/permission-log.sh"))] | length' "$s"
+    assert_output "1"
+  done
+  assert_file_executable "$CONFIG_DIR/claude/hooks/permission-log.sh"
+}
+
+@test "claude auto mode describes the owner's environment on top of the built-in lists" {
+  local s="$CONFIG_DIR/claude/settings.json"
+  run jq -e '.autoMode.environment | length > 1' "$s"
+  assert_success
+  run jq -e '.autoMode.allow | length > 1' "$s"
+  assert_success
+  # A list without "$defaults" replaces the built-in rules instead of adding to them.
+  run jq -r '.autoMode | to_entries[] | select(.value | type == "array") | select(.value[0] != "$defaults") | .key' "$s"
+  assert_output ""
+}
+
+@test "claude sandbox lets agents reach the Docker daemon only to run and observe a dev stack" {
+  local s="$CONFIG_DIR/claude/settings.json"
+  # Opening the daemon is the owner's choice: no list is fine. Excluded
+  # commands run unsandboxed and the daemon can mount any host path, so a list
+  # names only the subcommands that run and observe a stack (no run / exec /
+  # cp, no docker * or docker compose *, no compose config, which prints .env
+  # values), rtk twins included.
+  run jq -r '(.sandbox.excludedCommands // [])[] | select(test("docker"))
+    | select(test("^(rtk )?docker (compose (up|down|start|stop|restart|build|pull|ps|logs|images)|ps|logs|inspect|images) \\*$") | not)' "$s"
+  assert_output ""
+  run jq -e '[.sandbox.network.allowUnixSockets // [], .sandbox.network.allowAllUnixSockets // false] == [[], false]' "$s"
+  assert_success
+}
+
+@test "the diff reviewer is a read-only Claude subagent that applies the code-review skill" {
+  local f="$CONFIG_DIR/claude/agents/diff-reviewer.md" fm
+  assert_file_exists "$f"
+  fm=$(awk 'NR == 1 && /^---$/ { on = 1; next } on && /^---$/ { exit } on' "$f")
+  run grep -x 'name: diff-reviewer' <<<"$fm"
+  assert_success
+  run grep -E '^description: .{40,}' <<<"$fm"
+  assert_success
+  run grep -E '^tools: ' <<<"$fm"
+  assert_success
+  refute_output --regexp 'Edit|Write|NotebookEdit|Agent'
+  # The docs show skills as a YAML list only.
+  run grep -A1 -E '^skills:$' <<<"$fm"
+  assert_line --index 1 '  - code-review'
+}
+
+@test "next-issue hands every issue over with the fixed review brief" {
+  local f="$CONFIG_DIR/skills/next-issue/SKILL.md" s
+  run grep -q '^### Review brief$' "$f"
+  assert_success
+  for s in Expected Checks 'Look first' 'Not verified' Size; do
+    run grep -qE "^$s:" "$f"
+    assert_success
+  done
+  run grep -q 'Above 400 changed lines' "$f"
+  assert_success
+  # The owner reviews the pull request: the brief goes in its body.
+  run grep -qF 'It goes in the pull request body' "$f"
+  assert_success
+}
+
 @test "every top-level script under scripts/ is used or documented somewhere" {
   # scripts/install.sh and scripts/packages.sh sat unused for months and kept
   # an unpinned Homebrew install alive (removed 2026-11-18).
@@ -434,6 +499,12 @@ profile_value() {
   assert_output "auto"
   run jq -r '.permissions.defaultMode // "unset"' "$CONFIG_DIR/claude/managed-settings.json"
   assert_output "unset"
+}
+
+@test "claude sessions take Fable as their advisor (user scope, so dispatched sessions too)" {
+  # claude agents has no advisor flag: a dispatched session reads this key.
+  run jq -r '.advisorModel' "$CONFIG_DIR/claude/settings.json"
+  assert_output "fable"
 }
 
 @test "every Bash rule has its rtk mirror in the same list (allow, ask and deny)" {
@@ -533,7 +604,7 @@ profile_value() {
 
 @test "sandbox lets tools use their caches (no PATH=/… prefixes needed)" {
   local c
-  for c in '~/.cache/**' '~/go/pkg/mod/**' '~/.bun/install/cache/**'; do
+  for c in '~/.cache/**' '~/go/pkg/mod/**' '~/.bun/install/cache/**' '~/.cargo/registry/**' '~/.cargo/git/**'; do
     run jq -e --arg r "$c" '.sandbox.filesystem.allowWrite | index($r)' "$CONFIG_DIR/claude/settings.json"
     assert_success
   done
@@ -826,6 +897,17 @@ profile_value() {
   assert_success
 }
 
+@test "prek checks the commit message with the shared Conventional Commits hook" {
+  # The commit-types rules are enforced by github-workflows' check-commit-msg
+  # (the script its ci-commits job runs), not by a copy of it here; the hook
+  # only fires once `prek install` sets up the commit-msg stage.
+  run grep -E '^default_install_hook_types = ' "$REPO_ROOT/prek.toml"
+  assert_success
+  assert_output --partial '"commit-msg"'
+  run sed -n '/^repo = "https:\/\/github.com\/KevinDeBenedetti\/github-workflows"$/,/^\]$/p' "$REPO_ROOT/prek.toml"
+  assert_line '  { id = "check-commit-msg" },'
+}
+
 @test "the prek bats hook hides git's hook environment from the suite" {
   # Committing from a linked worktree, git exports GIT_DIR to its hooks. Left
   # in place it overrides repository discovery: the fixtures' `git init` and
@@ -1022,8 +1104,19 @@ PY
 
 @test "the global agent rules carry the hard rules and stay short" {
   local rules="$CONFIG_DIR/agents/AGENTS.md"
-  run grep -q 'The owner stages, commits and pushes' "$rules"
+  # Agents commit, push their own branch and open its pull request; the merge
+  # stays the owner's.
+  run grep -q 'push it and open its pull request' "$rules"
   assert_success
+  run grep -q 'Never merge' "$rules"
+  assert_success
+  # A generated session branch (claude/…) is never the work's branch or base.
+  run grep -q 'generated' "$rules"
+  assert_success
+  run grep -q 'session branch' "$rules"
+  assert_success
+  run grep -q 'The owner stages, commits and pushes' "$rules"
+  assert_failure
   run grep -q 'no AI attribution' "$rules"
   assert_success
   run grep -q 'Secrets stay unread and unwritten' "$rules"
@@ -1141,7 +1234,7 @@ todo_layout() {
   assert_failure
 }
 
-@test "next-issue works GitHub issues by label and never closes or commits" {
+@test "next-issue works GitHub issues by label and never closes or merges" {
   local cmd="$CONFIG_DIR/skills/next-issue/SKILL.md"
   assert_file_exists "$cmd"
   run grep -q '^| `manual` ' "$cmd"
@@ -1154,48 +1247,58 @@ todo_layout() {
   # Issues of a public repository are public: findings stay in the chat.
   run grep -q 'Security findings stay in the chat' "$cmd"
   assert_success
-  run grep -E 'gh issue (close|delete)' "$cmd"
+  run grep -E 'gh issue (close|delete)|gh pr merge' "$cmd"
   assert_failure
 }
 
-@test "git-workflow hands the owner runnable commands: branch first, then commit, push and pull request" {
+@test "git-workflow: the agent branches, commits, pushes and opens the pull request; the owner merges" {
   local skill="$CONFIG_DIR/skills/git-workflow/SKILL.md"
   assert_file_exists "$skill"
-  # Runnable from the chat: one-line bash blocks, single-quoted text, no editor.
-  run grep -q '^## Runnable commands' "$skill"
-  assert_success
-  run grep -qF '```bash' "$skill"
-  assert_success
-  run grep -qF "\$'…'" "$skill"
-  assert_success
-  run grep -qF 'in a terminal' "$skill"
+  # The merge stays the owner's; every other step is the agent's.
+  run grep -qF '| the merge of the pull request' "$skill"
   assert_success
   # Work on a shared branch moves to a new one before the commit, its
   # unpushed commits too.
   run grep -qE '`main`, `master`, `dev`, `develop`' "$skill"
   assert_success
-  run grep -qE '^[[:space:]]*git branch -f main origin/main$' "$skill"
+  run grep -qF 'git branch -f main origin/main' "$skill"
   assert_success
-  # In that order: the branch, the commit and the push (the owner's), then the
-  # pull request — synced in place when open, the owner's command when new.
+  # In that order: the branch, the commit, the push (naming its remote and
+  # branch, as the guard requires), then the pull request, opened or synced.
   local branch commit push create edit
   branch=$(grep -nE '^[[:space:]]*git checkout -b [a-z]+/' "$skill" | head -n 1 | cut -d: -f1)
   commit=$(grep -nE "^[[:space:]]*git add [^&]+ && git commit -m '" "$skill" | head -n 1 | cut -d: -f1)
-  push=$(grep -nE '^[[:space:]]*git push -u origin ' "$skill" | head -n 1 | cut -d: -f1)
-  edit=$(grep -nE '^gh pr edit [0-9]+ --title .* --body-file "\$\(git rev-parse --absolute-git-dir\)/PR_BODY\.md"$' "$skill" | cut -d: -f1)
+  push=$(grep -nE '^[[:space:]]*git push -u origin [a-z]+/[a-z0-9-]+$' "$skill" | head -n 1 | cut -d: -f1)
   create=$(grep -nE '^gh pr create --base [a-z]+ --title .* --body-file "\$\(git rev-parse --absolute-git-dir\)/PR_BODY\.md"$' "$skill" | cut -d: -f1)
+  edit=$(grep -nE '^gh pr edit [0-9]+ --title .* --body-file "\$\(git rev-parse --absolute-git-dir\)/PR_BODY\.md"$' "$skill" | cut -d: -f1)
   # One test per line: bats ignores a failure inside an && list.
   [ -n "$branch" ]
   [ -n "$commit" ]
   [ -n "$push" ]
-  [ -n "$edit" ]
   [ -n "$create" ]
+  [ -n "$edit" ]
   [ "$branch" -lt "$commit" ]
   [ "$commit" -lt "$push" ]
-  [ "$push" -lt "$edit" ]
-  # The sections follow the same order.
+  [ "$push" -lt "$create" ]
+  run grep -qF -- '--draft' "$skill"
+  assert_success
+  # The commits read as the owner's: the AI attribution rule of commit-types.
+  run grep -qF 'rule on AI attribution' "$skill"
+  assert_success
+  run grep -qF 'whatever the tool adds by default' "$CONFIG_DIR/skills/commit-types/SKILL.md"
+  assert_success
+  # The sections follow the same order; the hand-over is for what the agent
+  # cannot run.
   run bash -c "grep -n '^## ' '$skill' | cut -d' ' -f2- | tr '\n' '|'"
-  assert_output 'Runnable commands|Branch first|Session branch|Commit hand-over|Pull request|After a commit or push|'
+  assert_output 'Branch first|Session branch|Commit|Push|Pull request|Hand-over|Report|After the owner commits or pushes|'
+  # A handed-over command is runnable from the chat: one-line bash blocks,
+  # single-quoted text, no editor.
+  run grep -qF 'fenced block tagged `bash`' "$skill"
+  assert_success
+  run grep -qF "\$'…'" "$skill"
+  assert_success
+  run grep -qF 'in a terminal' "$skill"
+  assert_success
   # Two cases only some sessions meet live in reference files beside the
   # skill, each behind a pointer under its heading.
   local session="$CONFIG_DIR/skills/git-workflow/session-branch.md"
@@ -1209,18 +1312,19 @@ todo_layout() {
   assert_success
   run grep -qF 'no upstream' "$session"
   assert_success
-  # A pull request in conflict with its base: the owner rebases, with no
-  # editor, then forces the push with a lease.
+  # A pull request in conflict with its base: the agent rebases, with no
+  # editor, then forces the push of its branch with a lease.
   run grep -qE '^git rebase origin/main$' "$rebase"
   assert_success
   run grep -qE '^git add [^&]+ && GIT_EDITOR=true git rebase --continue$' "$rebase"
   assert_success
-  run grep -qE '^git push --force-with-lease$' "$rebase"
+  run grep -qE '^git push --force-with-lease origin [a-z]+/[a-z0-9-]+$' "$rebase"
   assert_success
   # The body fills the pull request template and keeps a workflow's block.
   run grep -qF '<!-- pr-description:start -->' "$skill"
   assert_success
-  run grep -qE 'gh pr merge|git add (-A|\.)( |$)|git push (-f|--force)( |$)' "$skill" "$session" "$rebase"
+  # Nothing the guard refuses: a merge, a bypass, a force, a bare push.
+  run grep -nE 'gh pr merge|git add (-A|\.)( |$)|git push (-f|--force)( |$)|^[[:space:]]*git push[[:space:]]*$|--no-verify ' "$skill" "$session" "$rebase"
   assert_failure
 }
 
@@ -1262,7 +1366,7 @@ todo_layout() {
   assert_failure
 }
 
-@test "the commit command hands a Conventional Commit that closes its issues, never commits itself" {
+@test "the commit command commits in Conventional Commits that close their issues, and opens the pull request" {
   local cmd="$CONFIG_DIR/skills/commit/SKILL.md"
   assert_file_exists "$cmd"
   run grep -q '`git-workflow` skill' "$cmd"
@@ -1274,24 +1378,39 @@ todo_layout() {
   assert_success
   run grep -qF 'gh issue list' "$cmd"
   assert_success
-  # The owner runs the commit: the command never closes, merges or bypasses.
+  # The agent runs the commit; the owner reviews in the pull request and
+  # merges: the command never closes, merges or bypasses the hooks.
+  run grep -qE "^git add [^&]+ && git commit -m '" "$cmd"
+  assert_success
+  run grep -qF 'git diff --no-index' "$cmd"
+  assert_failure
   run grep -E 'gh issue (close|delete)|gh pr merge|--no-verify' "$cmd"
   assert_failure
 }
 
-@test "next-issue, next-task and manual-steps hand the owner's commands over through git-workflow" {
+@test "next-issue, next-task and manual-steps take their commits to a pull request through git-workflow" {
   local file
   for file in skills/next-issue/SKILL.md skills/next-task/SKILL.md skills/manual-steps/SKILL.md; do
     run grep -q '`git-workflow`' "$CONFIG_DIR/$file"
     assert_success
   done
-  # A picked issue on a shared branch gets its branch command first.
-  run bash -c "sed -n '/^## 3\\. Pick/,/^## Agent skills/p' '$CONFIG_DIR/skills/next-issue/SKILL.md' | grep -q 'branch command'"
+  # A picked issue on a shared branch gets a branch of its own first.
+  run bash -c "sed -n '/^## 3\\. Pick/,/^## Agent skills/p' '$CONFIG_DIR/skills/next-issue/SKILL.md' | grep -q 'branch off it'"
+  assert_success
+  # The agent commits each issue or task with its Fixes footer, and the
+  # owner's merge is what closes it.
+  for file in next-issue next-task; do
+    run grep -q '^## 7\. .*[Cc]ommit' "$CONFIG_DIR/skills/$file/SKILL.md"
+    assert_success
+    run grep -E 'Never run them yourself|stage, commit' "$CONFIG_DIR/skills/$file/SKILL.md"
+    assert_failure
+  done
+  run grep -qF "waiting for the owner's merge" "$CONFIG_DIR/skills/next-issue/SKILL.md"
   assert_success
   # git add -p prompts for each hunk: it cannot run from the chat.
-  for file in next-issue next-task; do
-    run grep -F '`git add -p`' "$CONFIG_DIR/skills/$file/SKILL.md"
-    assert_output --partial 'in a terminal'
+  for file in git-workflow commit; do
+    run grep -A1 -F '`git add -p`' "$CONFIG_DIR/skills/$file/SKILL.md"
+    assert_output --partial 'in a'
   done
 }
 
@@ -1304,7 +1423,7 @@ todo_layout() {
   assert_success
   run grep -F 'output only the message' <<<"$rule"
   assert_success
-  # ... and a commit proposed to the owner is a runnable command.
+  # ... and a commit the agent makes follows git-workflow.
   run grep -F '`git-workflow` skill' <<<"$rule"
   assert_success
   run grep -qx -- '- Output only the message: no code fences, quotes, emojis or preamble.' "$skill"
@@ -1647,14 +1766,15 @@ todo_layout() {
   [ "$at" -lt "$loaded" ]
 }
 
-@test "batch mode proposes one grouped commit, in next-issue and next-task alike" {
+@test "batch mode makes one grouped commit, in next-issue and next-task alike" {
   # One commit per issue made the owner pick hunks in the files several issues
-  # share, with hooks that test the staged content only (issue 73).
+  # share, with hooks that test the staged content only (issue 73). The agent
+  # now makes that commit itself, at the end of the run.
   local cmd summary
   for cmd in next-issue next-task; do
     summary=$(sed -n '/^## 12\. Summary/,$p' "$CONFIG_DIR/skills/$cmd/SKILL.md")
     [ -n "$summary" ] || fail "$cmd.md has no Summary section"
-    run grep -F 'one grouped commit' <<<"$summary"
+    run grep -F 'grouped commit' <<<"$summary"
     assert_success
     # The grouped commit takes the type with the highest release impact.
     run grep -F 'highest release impact' <<<"$summary"
@@ -1732,15 +1852,16 @@ todo_layout() {
   assert_success
 }
 
-@test "the commit hand-over gives a diff per file to review, untracked files included" {
-  # git diff HEAD prints nothing for an untracked file: it needs --no-index.
+@test "the owner reviews each file in the pull request, not in a diff handed before the commit" {
+  # The agent commits; the per-file review moved to the pull request.
   local f
   for f in skills/git-workflow/SKILL.md skills/commit/SKILL.md; do
-    grep -qF 'git diff HEAD -- ' "$CONFIG_DIR/$f" || fail "$f gives no review diff of a tracked file"
-    grep -qF 'git diff --no-index -- /dev/null ' "$CONFIG_DIR/$f" || fail "$f gives no review diff of an untracked file"
+    run grep -E 'git diff HEAD -- |git diff --no-index' "$CONFIG_DIR/$f"
+    assert_failure
   done
-  # A rename given its new path alone reads as a whole new file.
-  run grep -qF 'git diff HEAD -M -- <old> <new>' "$CONFIG_DIR/skills/git-workflow/SKILL.md"
+  run grep -qF 'The owner reviews the change here, file by' "$CONFIG_DIR/skills/git-workflow/SKILL.md"
+  assert_success
+  run grep -qF 'The owner reviews each file in the pull' "$CONFIG_DIR/skills/commit/SKILL.md"
   assert_success
 }
 

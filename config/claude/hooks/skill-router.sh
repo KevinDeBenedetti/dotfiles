@@ -12,8 +12,8 @@
 #
 # A command the owner ran from the chat arrives as a <bash-input> prompt. Its
 # output is no request, so it gets no skill hint, with one exception: a commit
-# or push that went through gets the next step of the git-workflow skill
-# (push, then the pull request's title and description).
+# or push the owner made that way gets the agent's next step of the
+# git-workflow skill (push the branch, then open or sync its pull request).
 #
 # A session the Claude desktop app opened in a worktree sits on a generated
 # branch, `<prefix>/<words>-<6 hex>`; one `claude --worktree <name>` opened, on
@@ -59,9 +59,9 @@ git_step() {
   grep -qE '\.Failed([[:space:]<]|$)|\[(remote )?rejected\]|(^|>)(error|fatal):|nothing (added )?to commit|no changes added to commit' <<<"$out" && return 0
   branch=$(git -C "$dir" branch --show-current 2>/dev/null)
   if [ "$step" = push ]; then
-    next="the owner pushed${branch:+ \`$branch\`} from the chat and it went through: bring its pull request up to date (title and description), or hand the \`gh pr create\` command when it has none. A shared branch (main, dev, …) has none."
+    next="the owner pushed${branch:+ \`$branch\`} from the chat and it went through: bring its pull request up to date (title and description), or open it when it has none. A shared branch (main, dev, …) has none."
   else
-    next="the owner committed${branch:+ on \`$branch\`} from the chat: on a shared branch (main, dev, …), hand the branch command that moves the commit off it; otherwise the push command, then the pull request step."
+    next="the owner committed${branch:+ on \`$branch\`} from the chat: on a shared branch (main, dev, …), first move the commit to a branch of its own; then push it yourself and open or sync its pull request."
   fi
   jq -n --arg c "Git step (dotfiles hook): $next Follow the \`git-workflow\` skill, in your next reply." \
     '{hookSpecificOutput: {hookEventName: "UserPromptSubmit", additionalContext: $c}}'

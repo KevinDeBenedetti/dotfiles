@@ -188,9 +188,9 @@ When the scope is done, no ready step is left, or the owner says `stop`:
   they wait for and the next date, if one tells.
 - The tasks unblocked or handed off, the steps added or corrected.
 - One Conventional Commit for the `TODO.md` change (`commit-types`), such as
-  `chore(todo): record manual steps 1.1 and 1.2`, handed over as a runnable
-  command (`git-workflow`) — none when git ignores `TODO.md`. A task worked
-  during the session gets its own commit, and the changes noted at the start
-  are in none. The owner runs them.
+  `chore(todo): record manual steps 1.1 and 1.2`, made, pushed and put in a
+  pull request as `git-workflow` says — none when git ignores `TODO.md`. A
+  task worked during the session gets its own commit, and the changes noted
+  at the start are in none. The owner reviews and merges.
 - What comes next: the next step to be ready, and when; the task `next-task`
   would take.
