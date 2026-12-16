@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# PreToolUse guard of the git and GitHub steps an agent takes itself: it
+# commits on a branch of its own, pushes that branch and opens the pull
+# request; the owner reviews and merges. Shared by Claude Code
+# (config/claude/settings.json) and VS Code Copilot (config/copilot/hooks/
+# agent-guard.sh runs it; config/copilot/hooks/git-guard.sh links here).
+#
+# Denies, with the reason:
+#   - a commit that skips the hooks (`--no-verify`, `-n`);
+#   - a push that skips the hooks, forces (`--force`, `-f`, `+<refspec>`),
+#     pushes every ref (`--all`, `--branches`, `--mirror`), tags (`--tags`,
+#     `--follow-tags`, `refs/tags/…`) or deletes (`--delete`, `-d`, `--prune`,
+#     `:<branch>`); `--force-with-lease` stays allowed, for a rebased branch;
+#   - a push that does not name its remote and branch, or that targets a
+#     shared branch (main, master, dev, develop) or HEAD;
+#   - every merge of a pull request: `gh pr merge`, and the `gh api` merge
+#     endpoints and mutations (`…/merge`, `…/merges`, auto-merge).
+#
+# Reads the tool call on stdin, prints the deny decision or nothing; always
+# exits 0. Like the other hooks it catches the agent's own forms, wrapped ones
+# included (`bash -c "…"`, `$(…)`, `git -C <dir>`), not a determined bypass:
+# the GitHub ruleset of the default branch is the server-side boundary.
+# Runs under macOS /bin/bash 3.2: no mapfile, no associative array.
+
+set -uo pipefail
+
+SHARED_BRANCHES=" main master dev develop HEAD @ "
+
+input=$(cat)
+command -v jq >/dev/null 2>&1 || exit 0
+cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // .tool_input.cmd // empty' 2>/dev/null)
+[ -n "$cmd" ] || exit 0
+
+deny() {
+  jq -n --arg r "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse",
+    permissionDecision: "deny", permissionDecisionReason: $r}}'
+  exit 0
+}
+
+# Merges first: they are matched on the whole command line.
+if grep -qE '(^|[^[:alnum:]_.-])gh[[:space:]]+pr[[:space:]]+merge([^[:alnum:]_-]|$)' <<<"$cmd"; then
+  deny "merging a pull request is done by the owner (git-guard)"
+fi
+if grep -qE '(^|[^[:alnum:]_.-])gh[[:space:]]+api([[:space:]]|$)' <<<"$cmd" \
+  && grep -qE '/merges?([^[:alnum:]_-]|$)|mergePullRequest|enablePullRequestAutoMerge|mergeBranch|auto_merge' <<<"$cmd"; then
+  deny "merging a pull request is done by the owner (git-guard)"
+fi
+
+# One simple command per line: separators, subshells, substitutions and
+# quotes become line breaks or spaces, so `bash -c "git push"` is a line too.
+segments=$(printf '%s\n' "$cmd" | tr ';&|()`"' '\n\n\n\n\n\n ' | tr "'" ' ')
+
+# check_push <args…>: the arguments after `push`.
+check_push() {
+  local a dst src npos=0 skip=0 refs=""
+  for a in "$@"; do
+    if [ "$skip" = 1 ]; then skip=0; continue; fi
+    case "$a" in
+      --force-with-lease | --force-with-lease=* | --force-if-includes) ;;
+      --no-verify) deny "a push runs the repository's hooks: --no-verify is blocked (git-guard)" ;;
+      --force | --mirror | --all | --branches | --tags | --follow-tags | --delete | --prune)
+        deny "git push $a is done by the owner (git-guard)" ;;
+      -o | --push-option | --repo | --receive-pack | --exec) skip=1 ;;
+      --*) ;;
+      -*[fd]*) deny "git push $a (force or delete) is done by the owner (git-guard)" ;;
+      -*) ;;
+      *)
+        npos=$((npos + 1))
+        [ "$npos" -gt 1 ] && refs="$refs $a"
+        ;;
+    esac
+  done
+  [ -n "$refs" ] || deny "name the remote and the branch of your own: git push -u origin <branch> (git-guard)"
+  for a in $refs; do
+    case "$a" in
+      +*) deny "a forced refspec ($a) is done by the owner (git-guard)" ;;
+    esac
+    dst="${a##*:}"
+    case "$a" in
+      *:*)
+        src="${a%%:*}"
+        [ -n "$src" ] || deny "deleting a remote branch ($a) is done by the owner (git-guard)"
+        ;;
+    esac
+    case "$dst" in
+      refs/tags/*) deny "pushing a tag ($a) is done by the owner (git-guard)" ;;
+      refs/heads/*) dst="${dst#refs/heads/}" ;;
+      refs/*) deny "pushing $a is done by the owner (git-guard)" ;;
+    esac
+    case "$SHARED_BRANCHES" in
+      *" $dst "*) deny "pushing to $dst is done by the owner: push a branch of your own and open a pull request (git-guard)" ;;
+    esac
+  done
+}
+
+# check_commit <args…>: the arguments after `commit`.
+check_commit() {
+  local a
+  for a in "$@"; do
+    case "$a" in
+      --no-verify | -n) deny "a commit runs the repository's hooks: --no-verify is blocked (git-guard)" ;;
+    esac
+  done
+}
+
+while IFS= read -r line; do
+  # Word splitting on purpose: one word per argument (quotes are gone).
+  # shellcheck disable=SC2086
+  set -f; set -- $line; set +f
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      git | */git) ;;
+      *) shift; continue ;;
+    esac
+    shift
+    # git's global options, the value-taking ones with their argument.
+    while [ "$#" -gt 0 ]; do
+      case "$1" in
+        -C | -c | --git-dir | --work-tree | --namespace | --exec-path | --config-env) shift; [ "$#" -gt 0 ] && shift ;;
+        -*) shift ;;
+        *) break ;;
+      esac
+    done
+    [ "$#" -gt 0 ] || break
+    case "$1" in
+      push) shift; check_push "$@"; break ;;
+      commit) shift; check_commit "$@"; break ;;
+    esac
+  done
+done <<<"$segments"
+
+exit 0
