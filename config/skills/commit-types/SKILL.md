@@ -38,10 +38,11 @@ Every commit message is a Conventional Commit — never free-form text:
   `Token: value` or `Token #value`, `-` instead of spaces (`Refs: #42`).
 - When the message is the whole output (`git aicommit`, a commit-message
   box), output only the message: no code fences, quotes, emojis or preamble.
-  A commit you propose to the owner is handed over as a runnable
-  `git add … && git commit -m …` command instead: see the `git-workflow` skill.
-- The message reads as the owner's own: no AI attribution, no
-  `Co-Authored-By` trailer naming an AI, and no AI tool named (Claude,
+  A commit you make yourself takes the message through `git commit -m`, one
+  `-m` per paragraph: see the `git-workflow` skill.
+- The message reads as the owner's own, the commits you make yourself
+  included: no AI attribution, no `Co-Authored-By` trailer naming an AI
+  (whatever the tool adds by default), and no AI tool named (Claude,
   Copilot, OpenCode…) in the header, scope included, or the body. A change
   to an agent's config takes the scope of its area: `settings`, `skills`,
   `hooks`.

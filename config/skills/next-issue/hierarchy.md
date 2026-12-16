@@ -117,16 +117,16 @@ Done when every child of the tree has its parent set — `--parent`, or the
 ## Closing the tree
 
 A child is **open** while it is neither closed nor labelled `done`: a `done`
-task is finished, and only waits for its commit to reach the default branch.
+task is finished, and only waits for the owner to merge its pull request.
 
 - When a task is recorded `done` and it was its parent's last open child,
   the parent gets `done` too, and so on up the tree.
 - GitHub closes no parent when its children close, so a commit closes it:
-  when a hand-over's commits close tasks of a parent, list the parent's
-  children (below) and drop those this hand-over closes and those a commit
-  of the branch already closes (a `Fixes #<number>` in
-  `git log --format=%B origin/<base>..HEAD`). None left: the last commit of
-  the hand-over carries the parent's footer next to its own —
+  when the commits you are making close tasks of a parent, list the parent's
+  children (below) and drop those these commits close and those a commit of
+  the branch already closes (a `Fixes #<number>` in
+  `git log --format=%B origin/<base>..HEAD`). None left: the last of these
+  commits carries the parent's footer next to its own —
   `Fixes #<story>`, then `Fixes #<feature>` when the story was the feature's
   last child — and so does the pull request body.
 

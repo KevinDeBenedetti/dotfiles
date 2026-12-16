@@ -81,4 +81,4 @@ Done when all of these hold:
 - the regression test passes, or the missing seam is reported;
 - `grep` finds no line with the debug prefix;
 - throwaway harnesses are deleted;
-- the commit message you hand over names the cause that proved right.
+- the commit message names the cause that proved right.

@@ -38,5 +38,5 @@ Done when the owner has run it and the question has an answer. Then:
 - state the verdict and the question it settled, for the issue or the commit
   message;
 - move the validated decision into the real code as its own piece of work;
-- delete the prototype, or hand the owner the commands that keep it on a
-  branch of its own (`git-workflow`), out of the main branch.
+- delete the prototype, or keep it on a branch of its own (`git-workflow`),
+  out of the main branch.

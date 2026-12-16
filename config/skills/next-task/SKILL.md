@@ -1,6 +1,6 @@
 ---
 name: next-task
-description: Work the next task of the project's TODO.md (or all of them, the next N, or the one matching some words), verify it, record it and propose a commit; `manual` guides you step by step through its manual steps instead.
+description: Work the next task of the project's TODO.md (or all of them, the next N, or the one matching some words), verify it, record it, commit it and open the pull request; `manual` guides you step by step through its manual steps instead.
 argument-hint: "[all | N | manual [step | group] | task words]"
 disable-model-invocation: true
 metadata:
@@ -18,13 +18,15 @@ The `todo-md` skill (`~/.claude/skills/todo-md/SKILL.md`) defines the file:
 sections, line syntax, the English-only rule and the migration of legacy files.
 Load it before the first edit and follow it for every change to `TODO.md`.
 Everything you write into the project — `TODO.md`, code, comments, docs, the
-proposed commit message — is in English, whatever the conversation language,
+commit message, the pull request — is in English, whatever the conversation language,
 and reads as the owner's own work: no AI attribution, no AI tool named.
 
-Every command left to the owner — branch, commit, push, pull request, a "Try
-it" line — is handed over runnable from the chat, as the `git-workflow` skill
-(`~/.claude/skills/git-workflow/SKILL.md`) says: one line per `bash` block,
-complete, in the order to run.
+You branch, commit, push and open the pull request, as the `git-workflow`
+skill (`~/.claude/skills/git-workflow/SKILL.md`) says; the owner reviews and
+merges it. Every command left to the owner — a "Try it" line, a git step the
+guard or the sandbox refuses you — is handed over runnable from the chat, as
+that skill's "Hand-over" says: one line per `bash` block, complete, in the
+order to run.
 
 ## 1. Mode
 
@@ -69,10 +71,10 @@ manual mode, the skill's opening plan does it.
   until the owner moves them to `🟡 To do`.
 - Move the task, unchanged, to `🔴 In progress` (an interrupted run then leaves
   a trace) and say which task you picked.
-- On a shared branch (`main`, `dev`, … — `git-workflow`), hand the owner the
-  branch command named after the task (`git checkout -b feat/csv-export`) and
-  carry on: the commit commands assume it. In batch mode, one branch for the
-  whole run, handed before the first task.
+- On a shared branch (`main`, `dev`, … — `git-workflow`), branch off it,
+  named after the task (`git checkout -b feat/csv-export`); a generated
+  session branch is renamed the same way. In batch mode, one branch for the
+  whole run, made before the first task.
 - No candidate: say so, with the number of `BLOCKED` tasks, of items waiting
   for triage and of open `🖐 Manual` steps (`/next-task manual` takes those),
   and stop.
@@ -108,8 +110,8 @@ in the `todo-md` format.
 - Add or update tests for the behavior you changed.
 - Update what the change makes stale: `docs/` (`docs-hub` skill), `README.md`
   (`readme` skill), comments and examples.
-- Follow the project's guardrails. Never stage, commit or push, and never read
-  or write secrets.
+- Follow the project's guardrails: secrets stay unread and unwritten, and the
+  merge is the owner's.
 
 ## 6. Verify
 
@@ -126,18 +128,19 @@ in the `todo-md` format.
   line, and add
   it as a `🖐 Manual` step when the task cannot be trusted without it.
 
-## 7. Record
+## 7. Record and commit
 
 - Move the task from `🔴 In progress` to the top of `✅ Done`, as a done entry
   with today's real date (`date +%F`): what changed and how it was verified,
   in at most ~300 characters — the detail goes in the commit message. Prune
   `✅ Done` as the skill says.
-- Whatever only the owner can do — push, deploy, apply, a UI setting, a secret
-  — becomes `🖐 Manual` steps, referenced from the done entry.
-- Single mode: hand the commit over as `git-workflow` says — its
-  `git add … && git commit …` command, the message following `commit-types`
-  — then the push and the pull request step. Batch mode: the task's line of
-  the grouped commit (§12). Never run them yourself.
+- Whatever only the owner can do — deploy, apply, a UI setting, a secret —
+  becomes `🖐 Manual` steps, referenced from the done entry.
+- Single mode: commit the task's files as `git-workflow` says (Commit): the
+  exact paths, `TODO.md` included unless git ignores it, the changes noted in
+  §2 left out, the message following `commit-types`. Then push the branch and
+  open its pull request, or sync the open one. Batch mode: the task's line of
+  the grouped commit, made at the end of the run (§12).
 
 ## 8. Blocked
 
@@ -149,7 +152,7 @@ decision or access, out of scope, too risky:
   ` — BLOCKED YYYY-MM-DD: <what is needed>`. When it waits for a manual step,
   name the step (`🖐 2.1`): `/next-task manual` lifts the marker once the
   owner has done it.
-- Leave your partial changes in place, and list them.
+- Leave your partial changes in place, uncommitted, and list them.
 - Stop and ask the owner: what went wrong, what you tried, the options you see.
   Once they decide, remove the marker and carry on.
 
@@ -238,15 +241,15 @@ picked, and nothing outside `TODO.md` changes unless the owner asks for it.
 ## 12. Summary
 
 - **Single mode**: the task (done or blocked), files changed, checks run and
-  their result, the "Try it" line (§6), `🖐 Manual` steps added, recommendations and findings added,
-  and the hand-over (`git-workflow` skill): the runnable commands in order —
-  branch when shared, `git add … && git commit …`, push, pull request.
+  their result, the "Try it" line (§6), `🖐 Manual` steps added,
+  recommendations and findings added, the branch, the commit and the pull
+  request's URL (`git-workflow`, Report), and what is left to the owner: the
+  review and the merge, plus any step handed over.
 - **Batch mode**: tasks done, tasks blocked during the run and what each
   needs, `BLOCKED` tasks skipped, checks, the "Try it" commands still the
   owner's to run (one runnable block each), manual steps, recommendations and
-  findings, then a **commit plan**:
-  one grouped commit for the whole batch, which the owner can check line by
-  line and stage in one go.
+  findings, then the **grouped commit**: one commit for the whole batch,
+  which the owner reviews line by line in the pull request.
 
   ```text
   <type>: <what the batch does, in a few words>
@@ -256,20 +259,18 @@ picked, and nothing outside `TODO.md` changes unless the owner asks for it.
   ```
 
   One body line per task done; a blocked task gets none. The type is the one
-  with the highest release impact among the tasks' own (`commit-types` skill:
-  a breaking change, then `feat`, then `fix`, `perf`, then the hidden types):
-  one commit is one changelog line, so say which tasks that line leaves out.
-  Then the hand-over (`git-workflow` skill): one runnable
-  `git add … && git commit …` line with the files of the run — `TODO.md`
-  included unless git ignores it — and that message, one `-m` per paragraph,
-  `$'…'` for the multi-line ones; then the push and the pull request step.
-  The files that already had changes (§2) stay out of it; one the run changed
-  too goes hunk by hunk with `git add -p`, in a terminal.
+  with the highest release impact among the tasks' own (`commit-types`
+  skill: a breaking change, then `feat`, then `fix`, `perf`, then the hidden
+  types): one commit is one changelog line, so say which tasks that line
+  leaves out. Commit it as `git-workflow` says (Commit), with the files of
+  the run — `TODO.md` included unless git ignores it — and that message, one
+  `-m` per paragraph, `$'…'` for the multi-line ones; then push the branch and
+  open its pull request, or sync the open one. End with the commit (hash and
+  header), the pull request's URL and what is left to the owner: the review
+  and the merge, plus any step handed over.
 
-  Give one commit per task instead only when the owner asks for it: in order,
-  one `git add … && git commit …` line per task, each with its message and its
-  files, flagging the files several tasks changed (`TODO.md` always is). The project's hooks may test the staged
-  content only, so a test is always staged with the change it covers.
+  Make one commit per task instead only when the owner asks for it: in order,
+  each with its message and its files.
 - In both, list the changes that were there before the run (§2) apart: they
   are in no commit.
 - When `🖐 Manual` has open steps, end with `/next-task manual` to take them.
