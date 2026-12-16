@@ -46,6 +46,7 @@ setup() {
   for f in copilot/hooks/agent-guard.json copilot/hooks/rtk-rewrite.json \
            copilot/hooks/rtk-rewrite.sh starship/starship.toml \
            opencode/plugins/rtk.ts opencode/plugins/secret-guard.ts \
+           opencode/plugins/git-guard.ts claude/hooks/git-guard.sh \
            ollama/launchd/local.ollama-env.plist \
            opencode/opencode.json ssh/config skills/debug-action/SKILL.md \
            skills/explain/SKILL.md agents/AGENTS.md claude/CLAUDE.md; do
@@ -125,8 +126,10 @@ profile_value() {
   assert_success
 }
 
-@test "claude managed settings keep git commit/push denied" {
-  run jq -e '.permissions.deny | index("Bash(git push)")' "$CONFIG_DIR/claude/managed-settings.json"
+@test "claude managed settings deny merging a pull request, not committing or pushing" {
+  run jq -e '.permissions.deny | index("Bash(gh pr merge*)")' "$CONFIG_DIR/claude/managed-settings.json"
+  assert_success
+  run jq -e '[.permissions.deny[], .permissions.ask[]] | map(select(test("^Bash\\((rtk )?git (commit|push)"))) | length == 0' "$CONFIG_DIR/claude/managed-settings.json"
   assert_success
 }
 
@@ -153,9 +156,13 @@ profile_value() {
   assert_output "ask"
 }
 
-@test "claude settings keep git commit/push denied" {
-  run jq -e '.permissions.deny | index("Bash(git push)")' "$CONFIG_DIR/claude/settings.json"
+@test "claude settings deny merging a pull request, and leave commit and push to git-guard" {
+  run jq -e '.permissions.deny | index("Bash(gh pr merge*)")' "$CONFIG_DIR/claude/settings.json"
   assert_success
+  run jq -e '[.permissions.deny[], .permissions.ask[]] | map(select(test("^Bash\\((rtk )?git (commit|push)"))) | length == 0' "$CONFIG_DIR/claude/settings.json"
+  assert_success
+  run jq -r '.permission.bash["gh pr merge*"]' "$CONFIG_DIR/opencode/opencode.json"
+  assert_output deny
 }
 
 @test "claude global settings do not hardcode the portfolio repo" {

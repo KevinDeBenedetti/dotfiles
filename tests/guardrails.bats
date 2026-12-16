@@ -171,7 +171,7 @@ claude_asks() {
 
 @test "the managed policy denies only the commands marked managed" {
   local G=git K=kubectl
-  run jq -e --arg c "Bash($G commit)" --arg r "Bash(rtk $G credential*)" \
+  run jq -e --arg c "Bash(gh pr merge*)" --arg r "Bash(rtk $G credential*)" \
     '(.permissions.deny | index($c)) and (.permissions.deny | index($r))' "$REPO_ROOT/config/claude/managed-settings.json"
   assert_success
   run jq -e --arg k "Bash($K apply*)" '.permissions.deny | index($k) | not' "$REPO_ROOT/config/claude/managed-settings.json"
@@ -187,8 +187,8 @@ claude_asks() {
   run jq -r --arg k "$K * get secrets *" '.permission.bash[$k]' "$COPY/config/opencode/opencode.json"
   assert_output deny
   assert_equal "$(guard_decision "$K -n x get secret db")" deny
-  # The commit/push match skips git's value-taking options: hand-written too.
-  assert_equal "$(guard_decision "$G -C /tmp/r commit")" deny
+  # The git steps run git-guard.sh, whose match skips git's options: hand-written too.
+  assert_equal "$(guard_decision "$G -C /tmp/r push origin main")" deny
 }
 
 @test "a target without the Copilot markers gets them, once" {
