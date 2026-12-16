@@ -237,7 +237,8 @@ link_shared_configs() {
   # opencode plugins → ~/.config/opencode/plugins/, linked one by one (the dir
   # may hold plugins installed by hand). rtk.ts rewrites shell commands through
   # rtk; config/opencode/opencode.json gives each bash rule its rtk twin.
-  # secret-guard.ts refuses a shell command naming a secret file (.env, *.key).
+  # secret-guard.ts refuses a shell command naming a secret file (.env, *.key);
+  # git-guard.ts runs config/claude/hooks/git-guard.sh on every shell command.
   if [ -d "$config_dir/opencode/plugins" ]; then
     mkdir -p "$HOME/.config/opencode/plugins"
     for item in "$config_dir/opencode/plugins/"*; do
@@ -248,7 +249,8 @@ link_shared_configs() {
 
   # VS Code Copilot agent hooks → ~/.copilot/hooks/ (user-level hook location).
   # agent-guard mirrors the hard denies of config/claude/settings.json
-  # (git commit/push, mutating kubectl, secrets); rtk-rewrite rewrites shell
+  # (merges, mutating kubectl, secrets) and runs git-guard.sh, linked next to
+  # it, on the git steps; rtk-rewrite rewrites shell
   # commands through rtk, without approving them. Files are linked one by one:
   # ~/.copilot/ also holds Copilot's own local state.
   if [ -d "$config_dir/copilot/hooks" ]; then

@@ -110,10 +110,10 @@ is the reference) and OpenCode (`config/opencode/opencode.json`):
 
 | Rule                                                                                        | Copilot mechanism                                       |
 | ------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `git commit` / `git push` / `gh repo delete` blocked                                        | `agent-guard` hook → `deny`                             |
+| `gh pr merge`, `gh repo delete` blocked; pushes limited (`git-guard.sh`)                   | `agent-guard` hook → `deny`                             |
 | `gh auth token`, `git credential`, `kubectl get secret`                                     | `agent-guard` hook → `deny`                             |
 | `kubectl` read-only (mutating verbs blocked)                                                | `agent-guard` hook → `deny`; read verbs auto-approved   |
-| `terraform apply/destroy`, `gh pr merge`, `gh api`, `gh auth status`, `kubectl config view` | `agent-guard` hook → `ask`                              |
+| `terraform apply/destroy`, `gh api`, `gh auth status`, `kubectl config view`                | `agent-guard` hook → `ask`                              |
 | Secrets never read/written (`.env.example` allowed)                                         | `agent-guard` hook → `deny` + edits never auto-approved |
 
 The command checks and the secret paths between the `# >>>` / `# <<<` markers
@@ -121,8 +121,9 @@ of `agent-guard.sh` are generated from `config/agents/guardrails.json`: add a
 rule there and run `scripts/gen-guardrails.sh --write` (see
 [Claude Code](./claude-code.md)). A group marked `flagsBeforeVerb` also
 matches options before the verb (`kubectl -n x delete`,
-`terraform -chdir=infra apply`). The `git commit` / `git push` match, which
-skips git's value-taking options, and the Secret reads stay hand-written.
+`terraform -chdir=infra apply`). The git checks, which run the shared
+`git-guard.sh` (linked next to `agent-guard.sh`, see [Claude Code](./claude-code.md)),
+and the Secret reads stay hand-written.
 
 Secrets = `.env`, `.env.*`, `*.env`, `*.pem`, `*.key`, everything under
 `~/.ssh` except `*.pub` / `config` / `config.d/` / `known_hosts`, `~/.aws`,
@@ -157,7 +158,7 @@ two changes:
   (`permissionDecision: "allow"`). The wrapper drops that decision, so a
   rewritten command still goes through VS Code's confirmation, and
   `agent-guard` still matches it: its patterns accept the `rtk` prefix
-  (`rtk git push`, `rtk read .env`).
+  (`rtk gh pr merge`, `rtk read .env`).
 - **No instructions file.** `rtk init` would append to
   `~/.copilot/copilot-instructions.md`, which is a link to the shared
   `config/agents/AGENTS.md`. The hook works without it.

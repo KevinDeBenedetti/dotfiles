@@ -94,7 +94,8 @@ The script validates the JSON, shows a diff against the currently installed
 policy, then copies it with `sudo install -o root`. Re-run it after every
 change to the repo file.
 
-The policy enforces (non-exhaustive): hard deny on `git commit`/`git push`, on
+The policy enforces (non-exhaustive): hard deny on merging a pull request
+(`gh pr merge`, and the `gh api` merge endpoints through a hook), on
 reading/writing secrets (`.env` variants, `*.pem`, `*.key`, everything under
 `~/.ssh` except public keys and client config, `~/.aws`, `~/.gnupg`,
 `~/.kube/config`, `~/.config/dotfiles/env.local.sh`) and on printing stored
@@ -130,7 +131,9 @@ mode Claude Code drops the allow rules that grant arbitrary code execution
 (interpreters such as `python *` or `bash *`, package-manager runs), and the
 classifier reviews those commands while the mode is on. Hard denies:
 
-- `git commit` / `git push` — commits and pushes are always done manually
+- merging a pull request (`gh pr merge`) — the owner reviews and merges; the
+  agent commits, pushes its own branch and opens the pull request, within the
+  limits of `git-guard.sh` (below)
 - mutating `kubectl` verbs (`apply`, `delete`, `exec`, …) — kubectl is read-only
 - read/write/edit on any `.env` file
 - reading anything under `~/.ssh` except `*.pub`, `config`, `config.d/` and
@@ -161,7 +164,7 @@ does not match.
 The `rtk hook claude` hook rewrites many commands before the rules are matched
 (`git status` → `rtk git status`, `cat f` → `rtk read f`, `gh api …` →
 `rtk gh api …`), so every Bash rule has an `rtk` twin in the same list
-(`Bash(rtk git *)`, `Bash(rtk gh api * -X*)` in ask, `Bash(rtk git push *)` in
+(`Bash(rtk git *)`, `Bash(rtk gh api * -X*)` in ask, `Bash(rtk gh pr merge*)` in
 deny, …); `tests/configs.bats` enforces it both ways. A twin left behind when
 its rule goes still approves the command: rtk runs a command it has no filter
 for as is (`rtk sh -c …`). OpenCode gets the same rewrite
@@ -287,7 +290,7 @@ Changes made in the working copy go live only after review, commit and
 
 | Event              | Command              | Purpose                                                                                                            |
 | ------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `PreToolUse`       | inline `jq` + `grep` | Blocks `git commit` / `git push`, including wrapped (`bash -c`, `$(…)`) and `-c`/`-C` forms                        |
+| `PreToolUse`       | `git-guard.sh`       | Blocks a push to a shared branch or `HEAD`, without a named branch, forced, of tags or deleting, `--no-verify`, any merge |
 | `PreToolUse`       | inline `jq` + `grep` | Blocks mutating `kubectl` verbs — kubectl is read-only for agents                                                  |
 | `PreToolUse`       | inline `jq` + `grep` | Blocks `kubectl … get secret(s)` whatever the flags, namespace or `rtk` prefix — deny rules only match plain forms |
 | `PreToolUse`       | `rtk hook claude`    | Rewrites Bash commands through `rtk` for token-optimized output                                                    |
@@ -298,7 +301,19 @@ Changes made in the working copy go live only after review, commit and
 | `UserPromptSubmit` | `skill-router.sh`    | Names the skills a prompt matches (at most two); the next git step after yours; renames the session's branch      |
 | `PermissionRequest`, `PermissionDenied` | `permission-log.sh` | Logs each permission prompt and each auto mode classifier denial to `~/.claude/permission-log.jsonl`; decides nothing |
 
-The `git commit` / `git push` and `kubectl … get secret(s)` hooks are also in
+`git-guard.sh` lets the agent commit, push a branch of its own
+(`git push -u origin <branch>`, `--force-with-lease` after a rebase) and open
+the pull request; it refuses a push to `main`, `master`, `dev`, `develop` or
+`HEAD`, one that names no branch, `--force`/`-f`/`+<refspec>`, `--all`,
+`--mirror`, tags, a deletion, a commit or push with `--no-verify`, and every
+merge (`gh pr merge`, the `gh api` merge endpoints, the `mergePullRequest` and
+`enablePullRequestAutoMerge` mutations). VS Code Copilot runs the same script
+(`config/copilot/hooks/git-guard.sh` links to it) and so does OpenCode, through
+the `git-guard.ts` plugin. In auto mode Claude could otherwise push to the
+default branch without a prompt: the GitHub ruleset of `main` is the
+server-side boundary.
+
+A merge hook and the `kubectl … get secret(s)` hook are also in
 `managed-settings.json`. These regex hooks catch mistakes, not a determined
 bypass: the sandbox and the secret deny rules are the actual security boundary.
 
