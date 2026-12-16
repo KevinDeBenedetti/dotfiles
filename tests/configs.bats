@@ -401,6 +401,68 @@ profile_value() {
   assert_file_executable "$CONFIG_DIR/claude/hooks/worktree-env.sh"
 }
 
+@test "claude permission log hook is wired for prompts and classifier denials" {
+  local s="$CONFIG_DIR/claude/settings.json" event
+  for event in PermissionRequest PermissionDenied; do
+    run jq -r --arg e "$event" '[.hooks[$e][]?.hooks[] | select(.command | contains(".claude/hooks/permission-log.sh"))] | length' "$s"
+    assert_output "1"
+  done
+  assert_file_executable "$CONFIG_DIR/claude/hooks/permission-log.sh"
+}
+
+@test "claude auto mode describes the owner's environment on top of the built-in lists" {
+  local s="$CONFIG_DIR/claude/settings.json"
+  run jq -e '.autoMode.environment | length > 1' "$s"
+  assert_success
+  run jq -e '.autoMode.allow | length > 1' "$s"
+  assert_success
+  # A list without "$defaults" replaces the built-in rules instead of adding to them.
+  run jq -r '.autoMode | to_entries[] | select(.value | type == "array") | select(.value[0] != "$defaults") | .key' "$s"
+  assert_output ""
+}
+
+@test "claude sandbox lets agents reach the Docker daemon only to run and observe a dev stack" {
+  local s="$CONFIG_DIR/claude/settings.json"
+  # Opening the daemon is the owner's choice: no list is fine. Excluded
+  # commands run unsandboxed and the daemon can mount any host path, so a list
+  # names only the subcommands that run and observe a stack (no run / exec /
+  # cp, no docker * or docker compose *, no compose config, which prints .env
+  # values), rtk twins included.
+  run jq -r '(.sandbox.excludedCommands // [])[] | select(test("docker"))
+    | select(test("^(rtk )?docker (compose (up|down|start|stop|restart|build|pull|ps|logs|images)|ps|logs|inspect|images) \\*$") | not)' "$s"
+  assert_output ""
+  run jq -e '[.sandbox.network.allowUnixSockets // [], .sandbox.network.allowAllUnixSockets // false] == [[], false]' "$s"
+  assert_success
+}
+
+@test "the diff reviewer is a read-only Claude subagent that applies the code-review skill" {
+  local f="$CONFIG_DIR/claude/agents/diff-reviewer.md" fm
+  assert_file_exists "$f"
+  fm=$(awk 'NR == 1 && /^---$/ { on = 1; next } on && /^---$/ { exit } on' "$f")
+  run grep -x 'name: diff-reviewer' <<<"$fm"
+  assert_success
+  run grep -E '^description: .{40,}' <<<"$fm"
+  assert_success
+  run grep -E '^tools: ' <<<"$fm"
+  assert_success
+  refute_output --regexp 'Edit|Write|NotebookEdit|Agent'
+  # The docs show skills as a YAML list only.
+  run grep -A1 -E '^skills:$' <<<"$fm"
+  assert_line --index 1 '  - code-review'
+}
+
+@test "next-issue hands every issue over with the fixed review brief" {
+  local f="$CONFIG_DIR/skills/next-issue/SKILL.md" s
+  run grep -q '^### Review brief$' "$f"
+  assert_success
+  for s in Expected Checks 'Look first' 'Not verified' Size; do
+    run grep -qE "^$s:" "$f"
+    assert_success
+  done
+  run grep -q 'Above 400 changed lines' "$f"
+  assert_success
+}
+
 @test "every top-level script under scripts/ is used or documented somewhere" {
   # scripts/install.sh and scripts/packages.sh sat unused for months and kept
   # an unpinned Homebrew install alive (removed 2026-11-18).
@@ -526,7 +588,7 @@ profile_value() {
 
 @test "sandbox lets tools use their caches (no PATH=/… prefixes needed)" {
   local c
-  for c in '~/.cache/**' '~/go/pkg/mod/**' '~/.bun/install/cache/**'; do
+  for c in '~/.cache/**' '~/go/pkg/mod/**' '~/.bun/install/cache/**' '~/.cargo/registry/**' '~/.cargo/git/**'; do
     run jq -e --arg r "$c" '.sandbox.filesystem.allowWrite | index($r)' "$CONFIG_DIR/claude/settings.json"
     assert_success
   done

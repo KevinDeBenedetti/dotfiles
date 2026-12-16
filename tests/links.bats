@@ -186,6 +186,19 @@ run_link_shared_configs() {
   done
 }
 
+@test "link_shared_configs links every claude subagent into HOME, one by one" {
+  run run_link_shared_configs
+  assert_success
+  local agent n=0
+  for agent in "$CONFIG_DIR"/claude/agents/*.md; do
+    assert_symlink_to "$agent" "$FAKE_HOME/.claude/agents/$(basename "$agent")"
+    n=$((n + 1))
+  done
+  [ "$n" -gt 0 ]
+  # The directory may hold the owner's own subagents: never linked whole.
+  [ ! -L "$FAKE_HOME/.claude/agents" ]
+}
+
 @test "link_shared_configs is idempotent" {
   run run_link_shared_configs
   assert_success

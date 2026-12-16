@@ -155,7 +155,12 @@ uncommitted work.
 
 The workflow commands load the engineering skills at fixed steps:
 `/next-task` and `/next-issue` use `diagnosing-bugs`, `grilling`, `tdd` and
-`code-review`; `/audit` uses one per lens.
+`code-review`; `/audit` uses one per lens. `/next-issue` asks for its review in
+a fresh context where the tool has subagents: in Claude Code, the
+`diff-reviewer` subagent (`config/claude/agents/diff-reviewer.md`, linked into
+`~/.claude/agents/`) gets the issue number and the diff command, applies
+`code-review` with read-only tools and reports; the session fixes what it finds.
+Elsewhere the session reviews its own change.
 
 They also run without being asked:
 

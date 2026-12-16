@@ -49,7 +49,9 @@ tools by `os/helpers/links.sh`. Use them instead of improvising.
   `todo-md`, `manual-steps`, `debug-action`, `worktree`;
 - engineering, adapted from mattpocock/skills (`config/skills/NOTICE.md`):
   `diagnosing-bugs`, `tdd`, `code-review`, `grilling`, `codebase-design`,
-  `domain-modeling`, `prototype`, `research`, `writing-for-agents`.
+  `domain-modeling`, `prototype`, `research`, `writing-for-agents`. In
+  Claude Code, `/next-issue` runs `code-review` in the `diff-reviewer`
+  subagent (`config/claude/agents/`), a context that did not write the change.
 
 **User-invoked** (the owner types `/<name>`; never load one on your own):
 `next-task`, `next-issue`, `new-issue`, `audit`, `commit`, `pr`, `explain`.
