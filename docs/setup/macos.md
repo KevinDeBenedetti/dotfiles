@@ -170,6 +170,7 @@ Running `-d` symlinks (or copies) config files from the repository into `$HOME`.
 | `config/zsh/.zshrc`             | `~/.zshrc`                                                    | symlink¹ |
 | `config/git/.gitconfig`         | `~/.gitconfig`                                                | symlink  |
 | `config/git/ignore`             | `~/.config/git/ignore`                                        | symlink  |
+| `config/git/agent.gitconfig`    | `~/.config/git/agent.gitconfig`                               | symlink  |
 | `config/starship/starship.toml` | `~/.config/starship.toml`                                     | symlink  |
 | `config/terminal/*.terminal`    | Terminal.app profiles (`com.apple.Terminal`)                  | import⁴  |
 | `config/proto/.prototools`      | `~/.proto/.prototools`                                        | symlink  |

@@ -298,6 +298,7 @@ Changes made in the working copy go live only after review, commit and
 | `Stop`             | `next-steps.sh`      | Shows the next steps (branch, re-stage, commit, push, `/pr`, blocked or next task, triage) and `🖐 Manual` steps    |
 | `SessionStart`     | `skill-context.sh`   | Tells Claude which skills to load unasked (`worktree` in a worktree) and to branch off a shared branch first       |
 | `SessionStart`     | `worktree-env.sh`    | In a linked worktree, links the main checkout's env files (`wt env`) and names them to Claude                      |
+| `SessionStart`     | `agent-signing.sh`   | Points the session's git at `~/.config/git/agent.gitconfig`, so its commits are signed with the agent key          |
 | `UserPromptSubmit` | `skill-router.sh`    | Names the skills a prompt matches (at most two); the next git step after yours; renames the session's branch      |
 | `PermissionRequest`, `PermissionDenied` | `permission-log.sh` | Logs each permission prompt and each auto mode classifier denial to `~/.claude/permission-log.jsonl`; decides nothing |
 
@@ -420,6 +421,20 @@ checkout, outside git, when the script is missing, or when nothing new was
 linked on resume, after `/clear` or after a compaction. It never reads a file's content and always
 exits 0. `tests/worktree-env-hook.bats` covers it. The whole workflow is in
 [Worktrees](./worktrees.md).
+
+#### Agent signing hook
+
+The sandbox blocks the ssh-agent socket and denies reading `~/.ssh/**`, so a
+session cannot sign a commit with your key. `agent-signing.sh` appends
+`export GIT_CONFIG_GLOBAL=…/.config/git/agent.gitconfig` to
+`$CLAUDE_ENV_FILE`, which Claude Code runs before each later shell command:
+the session's git reads your `~/.gitconfig` through that file, with the agent
+signing key in place of yours. It writes nothing when the key or the file is
+missing. It sets `GIT_CONFIG_GLOBAL` rather than an `env` block in
+`settings.json`, because `env` values are copied as written (no `~` or
+`$HOME`), and the sandbox sets `GIT_CONFIG_COUNT` / `GIT_CONFIG_KEY_<n>`
+itself. `tests/agent-signing-hook.bats` covers it; the key's setup is in
+[Git](./git.md#agents-signing-key).
 
 ### Subagents
 

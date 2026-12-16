@@ -36,9 +36,10 @@ COPY --chown=tester:tester . /home/tester/.dotfiles
 FROM base AS test-bats
 
 # zsh: the shell functions are sourced by zsh (.zshrc), and their tests run
-# them there too.
+# them there too. openssh-client: ssh-keygen, which the agent signing tests
+# use to make a key and git to sign with it.
 RUN sudo apt-get update \
-    && sudo apt-get install -y --no-install-recommends bats jq zsh \
+    && sudo apt-get install -y --no-install-recommends bats jq openssh-client zsh \
     && sudo rm -rf /var/lib/apt/lists/*
 
 # The same directories as the Makefile's BATS_DIRS. REQUIRE_ZSH: the zsh cases
