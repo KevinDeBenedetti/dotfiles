@@ -429,6 +429,12 @@ profile_value() {
   assert_output "unset"
 }
 
+@test "claude sessions take Fable as their advisor (user scope, so dispatched sessions too)" {
+  # claude agents has no advisor flag: a dispatched session reads this key.
+  run jq -r '.advisorModel' "$CONFIG_DIR/claude/settings.json"
+  assert_output "fable"
+}
+
 @test "every Bash rule has its rtk mirror in the same list (allow, ask and deny)" {
   # The `rtk hook claude` PreToolUse hook rewrites commands (git status → rtk
   # git status, cat f → rtk read f, gh api → rtk gh api, …) BEFORE the rules are
