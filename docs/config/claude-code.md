@@ -464,6 +464,46 @@ truncated. Delete an entry to make the skill visible again.
 `disableClaudeAiConnectors: true` keeps the claude.ai connectors (Gmail, Google
 Calendar, …) out of Claude Code; they stay available on claude.ai.
 
+### Models
+
+| Key             | Value   | Effect                                                      |
+| --------------- | ------- | ----------------------------------------------------------- |
+| `model`         | `opus`  | Main model of every session; the alias follows new releases |
+| `effortLevel`   | `high`  | Effort of an older model with no entry (see below)          |
+| `modelSettings` | —       | Effort per model ID (table below)                           |
+| `advisorModel`  | `fable` | Advisor of every new session                                |
+
+| Model ID            | `effortLevel` |
+| ------------------- | ------------- |
+| `claude-opus-5-5`   | `medium`      |
+| `claude-sonnet-5-5` | `medium`      |
+| `claude-fable-5-1`  | `xhigh`       |
+| `claude-fable-5-2`  | `medium`      |
+
+A model's `modelSettings` entry wins over the top-level `effortLevel`. In user
+settings, Claude Code ignores the top-level key for Opus 5.5, Sonnet 5.5,
+Haiku 5.5, Fable 5.2 and newer models, so those take their level from
+`modelSettings` only; `/effort <level>` saves the level there for the active
+model.
+
+The [advisor](https://code.claude.com/docs/en/advisor) is a stronger model
+the session consults before hard decisions. The `fable` alias resolves to
+Fable 5.2 (Claude Code v2.1.321 or later), an accepted advisor for Opus 5.5.
+`advisorModel` sits in user settings because `claude agents` takes no advisor
+flag among its dispatch defaults: a dispatched session reads this key like any
+`claude` started in its directory. `/advisor <model>` in a local session
+writes the key through the symlink (a pick from a Remote Control client
+applies to that session only); `claude --advisor <model>` overrides it for a
+single session (the flag is not listed by `claude --help`).
+
+::: warning
+If the account asks for the Fable usage-credits consent, Claude Code sends
+requests without the advisor until it is accepted: run `/model fable` once and
+accept it.
+`CLAUDE_CODE_DISABLE_ADVISOR_TOOL` must stay unset: it turns the advisor off
+whatever the key says.
+:::
+
 ## Settings precedence and the sandbox allowlist
 
 Claude Code resolves a setting from highest to lowest precedence:

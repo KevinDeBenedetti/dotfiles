@@ -808,7 +808,7 @@
       "effortLevel": "medium"
     }
   },
-  "advisorModel": "opus",
+  "advisorModel": "fable",
   "tui": "fullscreen",
   "theme": "dark-ansi",
   "switchModelsOnFlag": true,
