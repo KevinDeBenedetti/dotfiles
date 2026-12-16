@@ -105,3 +105,16 @@ This file is included at the bottom of `.gitconfig`, after every setting, so it 
 [include]
   path = ~/.gitconfig.local
 ```
+
+## Commit messages in this repository
+
+The dotfiles repository checks its own commit messages: the `check-commit-msg`
+hook of [`prek.toml`](https://github.com/KevinDeBenedetti/dotfiles/blob/main/prek.toml),
+taken from `KevinDeBenedetti/github-workflows`, rejects a message that is not
+a Conventional Commit with one of the types of the
+[`commit-types` skill](https://github.com/KevinDeBenedetti/dotfiles/blob/main/config/skills/commit-types/SKILL.md),
+a `refactor` one, or a header over 100 characters. It runs at the
+`commit-msg` stage, which `prek install` sets up; run it again in a clone that
+installed the hooks before this stage was added. Run it in the main checkout:
+its linked worktrees share its `.git/hooks`, and prek refuses to install there
+from a worktree.

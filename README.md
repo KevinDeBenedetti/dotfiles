@@ -45,7 +45,7 @@ Hooks are managed with [prek](https://prek.j178.dev) and configured in [`prek.to
 
 ```sh
 brew install j178/tap/prek
-prek install           # pre-commit + pre-push hooks
+prek install           # pre-commit, commit-msg and pre-push hooks
 prek run --all-files   # run every hook once
 ```
 
@@ -55,8 +55,10 @@ Bats suite: a commit runs the test files
 that cover its staged files (`scripts/bats-affected.sh`), a push the whole
 suite, both in parallel (`scripts/bats-run.sh`; install GNU `parallel` to
 also split each test file across cores). Commit messages follow
-Conventional Commits; `git aicommit` drafts one from the staged diff (a
-tool-less `claude -p` call by default, or a local Ollama model) — see
+Conventional Commits, checked at the `commit-msg` stage
+([docs](docs/config/git.md#commit-messages-in-this-repository));
+`git aicommit` drafts one from the staged diff (a tool-less `claude -p` call
+by default, or a local Ollama model) — see
 [`config/ai-tools/README.md`](config/ai-tools/README.md).
 
 ## Documentation
