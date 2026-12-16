@@ -12,7 +12,10 @@ agent (Claude Code, OpenCode, VS Code Copilot). A project's own `AGENTS.md` /
 ## Git
 
 - Work that ends in a commit goes on a branch of its own, `<type>/<slug>` off
-  `main` / `dev`. Commit there in Conventional Commits (`commit-types` skill),
+  `main` / `dev`, and its pull request targets `main` / `dev`. A generated
+  session branch (`claude/<words>-<6 hex>`, `worktree-<name>`) is never
+  committed on, pushed or used as a base: rename it first
+  (`git branch -m <type>/<slug>`). Commit there in Conventional Commits (`commit-types` skill),
   push it and open its pull request (`git-workflow` skill): the owner reviews
   and merges.
 - Push only that branch: never a shared one (`main`, `master`, `dev`,

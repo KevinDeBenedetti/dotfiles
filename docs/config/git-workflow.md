@@ -42,7 +42,8 @@ agent marks it *in a terminal*.
    the remote has it (the commits stay on the new branch). A branch a session
    was opened on (`claude/<words>-<6 hex>` from the desktop app,
    `worktree-<name>` from `claude --worktree`) is renamed after the work with
-   `git branch -m` before its first push.
+   `git branch -m` before its first commit: a generated branch is never
+   committed on, pushed or used as a base.
 
 2. **Commit** (agent), naming the exact paths of the piece of work, one `-m`
    per paragraph of the message:
@@ -83,7 +84,10 @@ agent marks it *in a terminal*.
   it may not write, the file goes under `$TMPDIR` instead, named after the
   repository and the worktree (`$TMPDIR/<repo>-<worktree>-PR_BODY.md`).
 - **Base**: the open pull request's, the one you name, or the branch the work
-  was cut from among the default branch and `dev` / `develop`.
+  was cut from among the default branch and `dev` / `develop`; never a
+  generated session branch, not even another pull request's. Work that needs
+  an unmerged pull request waits for its merge, or names it in the
+  description, and still targets `main`.
 
 ## `/commit`
 
