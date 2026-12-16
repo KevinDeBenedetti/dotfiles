@@ -887,6 +887,17 @@ profile_value() {
   assert_success
 }
 
+@test "prek checks the commit message with the shared Conventional Commits hook" {
+  # The commit-types rules are enforced by github-workflows' check-commit-msg
+  # (the script its ci-commits job runs), not by a copy of it here; the hook
+  # only fires once `prek install` sets up the commit-msg stage.
+  run grep -E '^default_install_hook_types = ' "$REPO_ROOT/prek.toml"
+  assert_success
+  assert_output --partial '"commit-msg"'
+  run sed -n '/^repo = "https:\/\/github.com\/KevinDeBenedetti\/github-workflows"$/,/^\]$/p' "$REPO_ROOT/prek.toml"
+  assert_line '  { id = "check-commit-msg" },'
+}
+
 @test "the prek bats hook hides git's hook environment from the suite" {
   # Committing from a linked worktree, git exports GIT_DIR to its hooks. Left
   # in place it overrides repository discovery: the fixtures' `git init` and

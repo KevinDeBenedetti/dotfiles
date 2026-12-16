@@ -3,7 +3,7 @@
 # prek is a faster, dependency-free alternative to pre-commit (written in Rust)
 #
 # Install prek:   brew install j178/tap/prek
-# Install hooks:  prek install       (run once after cloning)
+# Install hooks:  prek install       (after cloning, and when the hook types change)
 # Run all:        prek run --all-files
 # Run staged:     prek run
 # Update revs:    Renovate (renovate.json); by hand, `prek autoupdate --freeze`
@@ -15,7 +15,7 @@
 
 minimum_prek_version = "0.3.0"
 fail_fast = false
-default_install_hook_types = ["pre-commit", "pre-push"]
+default_install_hook_types = ["pre-commit", "commit-msg", "pre-push"]
 
 # ─── General file hygiene ───────────────────────────────────────────────────
 [[repos]]
@@ -96,6 +96,10 @@ hooks = [
 
 # ─── Reusable hooks (KevinDeBenedetti/github-workflows) ──────────────────────
 # - check-docs-links: relative links in docs/ must not escape docs/
+# - check-commit-msg: the message is a Conventional Commit with the types of
+#   config/skills/commit-types (no `refactor`), its header within 100
+#   characters; the script its ci-commits job runs. Fires at the commit-msg
+#   stage, which `prek install` sets up (default_install_hook_types above).
 # Commit-message generation is handled by scripts/ai/git-aicommit (`git aicommit`),
 # not by git hooks.
 [[repos]]
@@ -106,6 +110,7 @@ repo = "https://github.com/KevinDeBenedetti/github-workflows"
 rev = "v0.58.0"
 hooks = [
   { id = "check-docs-links" },
+  { id = "check-commit-msg" },
 ]
 
 # ─── Local hooks ────────────────────────────────────────────────────────────
