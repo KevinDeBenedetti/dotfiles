@@ -170,8 +170,8 @@ install_k9s() {
   fi
   arch=$(dpkg --print-architecture)
   case "$arch" in
-    amd64) sha256="56b539a509eb2d6357cf4f575ed38c089f0e4880c95f79a70196b54f14954908" ;;
-    arm64) sha256="9dbc652cb3a6ede7279216e49c638ac2d5dfb701edd4e407e89dc42cb9920423" ;;
+    amd64) sha256="f597c9a94fbf76b299f468c407dfd9bb873942054197adac36f03fa9d791930a" ;;
+    arm64) sha256="929e4a4fcec29fa3ca5ea226dccbce3db249779cf72293a40444c44c8e965e31" ;;
     *)
       printf '%b' "${red}[error]${no_color} No pinned k9s checksum for architecture '$arch' — k9s not installed.\n"
       return 1 ;;
