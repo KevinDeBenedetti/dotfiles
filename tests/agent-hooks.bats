@@ -140,6 +140,7 @@ assert_hook_guards_git() {
 @test "git-guard refuses an approval spread over several lines" {
   local hook="bash '$CONFIG_DIR/claude/hooks/git-guard.sh'" c
   for c in "$GH pr review 12 \\"$'\n'"  --approve" \
+    "$GH pr \\"$'\n'"  review 12 -a" \
     "$GH pr review 12 --body \"\$(cat <<'EOF'"$'\n'"Looks good."$'\n'"EOF"$'\n'")\" --approve"; do
     run run_hook "$hook" "$c"
     assert_output --partial '"deny"' || { echo "not denied: $c" >&2; return 1; }
