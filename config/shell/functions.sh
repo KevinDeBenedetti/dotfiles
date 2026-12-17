@@ -528,7 +528,7 @@ wt() {
 		return 0
 	fi
 
-	local main dir force="" head
+	local main dir force="" head changes
 	if [ "$sub" = rm ] && [ "${1:-}" = -f ]; then
 		force=--force
 		shift
@@ -584,6 +584,18 @@ wt() {
 		if [ ! -d "$dir" ]; then
 			echo "Error: no worktree at $dir (see 'wt ls')." >&2
 			return 1
+		fi
+		# git refuses a worktree with checked-out submodules without --force:
+		# force it only when the worktree and its submodules are clean and no
+		# submodule holds a commit or a stash that no remote has (their git
+		# directories go with the worktree). A locked worktree still needs
+		# unlocking (--force once keeps it).
+		if [ -z "$force" ] && changes=$(git -C "$dir" status --porcelain \
+			--ignore-submodules=none --untracked-files=normal 2>/dev/null) &&
+			[ -z "$changes" ] && changes=$(git -C "$dir" submodule foreach \
+			--recursive --quiet 'git rev-list -n 1 HEAD --branches --not --remotes &&
+				git stash list' 2>/dev/null) && [ -z "$changes" ]; then
+			force=--force
 		fi
 		# Leave the worktree first when the shell is inside it.
 		case "$(pwd -P)/" in "$(cd "$dir" && pwd -P)/"*) cd "$main" || return 1 ;; esac

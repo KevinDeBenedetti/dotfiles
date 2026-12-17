@@ -206,8 +206,10 @@ themselves are never read.
 `wt base dev` fetches `dev` and runs `git remote set-head origin dev`, so a
 repository whose work starts from `dev` gets new worktrees from it
 (`worktree.baseRef` takes no branch name). `wt rm` refuses a worktree with
-changes unless given `-f`, names the `git worktree unlock` command for a locked
-one, and deletes its `worktree-<name>` branch with `git branch -d` only, so
+changes unless given `-f`, removes one with checked-out submodules (which
+`git worktree remove` alone refuses) only when none has a change, a stash or
+an unpushed commit, names the `git worktree unlock` command for a locked one,
+and deletes its `worktree-<name>` branch with `git branch -d` only, so
 unmerged work stays. The links go with the worktree; their targets stay in the
 main checkout.
 See [Worktrees](./worktrees.md) for the workflow around it.
