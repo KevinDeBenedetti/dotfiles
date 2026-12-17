@@ -1112,8 +1112,8 @@ for m in re.finditer(tag, text):
     print("tag", m["depName"], m["currentValue"])
 PY
   assert_success
-  assert_line "frozen pre-commit/pre-commit-hooks v5.0.0 40"
-  assert_line "frozen gitleaks/gitleaks v8.30.1 40"
+  assert_line --regexp '^frozen pre-commit/pre-commit-hooks v[0-9.]+ 40$'
+  assert_line --regexp '^frozen gitleaks/gitleaks v[0-9.]+ 40$'
   assert_line --regexp '^tag KevinDeBenedetti/github-workflows v[0-9.]+$'
   assert_equal "${#lines[@]}" "$(grep -c '^rev = ' "$REPO_ROOT/prek.toml")"
 }
