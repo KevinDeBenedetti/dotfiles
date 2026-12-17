@@ -39,7 +39,7 @@ FROM base AS test-bats
 # them there too. openssh-client: ssh-keygen, which the agent signing tests
 # use to make a key and git to sign with it.
 RUN sudo apt-get update \
-    && sudo apt-get install -y --no-install-recommends bats jq openssh-client zsh \
+    && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends bats jq openssh-client zsh \
     && sudo rm -rf /var/lib/apt/lists/*
 
 # The same directories as the Makefile's BATS_DIRS. REQUIRE_ZSH: the zsh cases
@@ -63,7 +63,7 @@ RUN bash /home/tester/.dotfiles/os/debian/init.sh 2>&1 && exit 1 || true
 FROM base AS test-dotfiles
 
 RUN sudo apt-get update \
-    && sudo apt-get install -y --no-install-recommends zsh jq \
+    && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends zsh jq \
     && sudo rm -rf /var/lib/apt/lists/*
 
 # Run dotfile linking only. init.sh installs oh-my-zsh first (required for
@@ -110,7 +110,7 @@ FROM base AS test-security
 
 # Install packages the security script would install (pre-seed for Docker)
 RUN sudo apt-get update \
-    && sudo apt-get install -y --no-install-recommends \
+    && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       openssh-server \
       ufw \
       fail2ban \
@@ -247,7 +247,7 @@ FROM base AS test-security-infra
 
 # No ufw and no fail2ban pre-seeded: the run must not install them.
 RUN sudo apt-get update \
-    && sudo apt-get install -y --no-install-recommends \
+    && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       openssh-server \
       unattended-upgrades \
       apt-listchanges \
@@ -300,11 +300,11 @@ RUN pin=$(sed -n 's/^  local version="\(v1\.[0-9]*\)"$/\1/p' /home/tester/.dotfi
 # The state of a machine installed before the move: kubectl from the v1.32
 # repository, the script's previous pin. Every minor's repository is signed by
 # the same key, so the keyring the fresh install wrote serves this one too.
-RUN sudo apt-get purge -y -qq kubectl > /dev/null \
+RUN sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y -qq kubectl > /dev/null \
     && echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://prod-cdn.packages.k8s.io/repositories/isv:/kubernetes:/core:/stable:/v1.32/deb/ /' \
       | sudo tee /etc/apt/sources.list.d/kubernetes.list > /dev/null \
     && sudo apt-get update -qq \
-    && sudo apt-get install -y -qq kubectl > /dev/null \
+    && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq kubectl > /dev/null \
     && kubectl version --client | grep -q 'Client Version: v1\.32\.'
 
 RUN SUDO=sudo FULL_MODE_SETUP=true bash /home/tester/.dotfiles/os/debian/setup-kubernetes.sh
@@ -332,7 +332,7 @@ RUN command -v helm && helm version --short \
 FROM base AS test-full
 
 RUN sudo apt-get update \
-    && sudo apt-get install -y --no-install-recommends \
+    && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       zsh \
       jq \
       openssh-server \
