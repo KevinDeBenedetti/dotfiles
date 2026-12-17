@@ -14,12 +14,18 @@
 #   - a push that does not name its remote and branch, or that targets a
 #     shared branch (main, master, dev, develop) or HEAD;
 #   - every merge of a pull request: `gh pr merge`, and the `gh api` merge
-#     endpoints and mutations (`…/merge`, `…/merges`, auto-merge).
+#     endpoints and mutations (`…/merge`, `…/merges`, auto-merge);
+#   - every approval of a pull request: `gh pr review --approve` (`-a`), and
+#     the `gh api` reviews that carry `APPROVE` (`…/pulls/<n>/reviews`,
+#     `addPullRequestReview`, `submitPullRequestReview`); a review that
+#     comments or requests changes stays allowed.
 #
 # Reads the tool call on stdin, prints the deny decision or nothing; always
 # exits 0. Like the other hooks it catches the agent's own forms, wrapped ones
 # included (`bash -c "…"`, `$(…)`, `git -C <dir>`), not a determined bypass:
-# the GitHub ruleset of the default branch is the server-side boundary.
+# it reads the command line only (a review sent from a file with `gh api
+# --input` passes), and the GitHub ruleset of the default branch is the
+# server-side boundary.
 # Runs under macOS /bin/bash 3.2: no mapfile, no associative array.
 
 set -uo pipefail
@@ -37,13 +43,31 @@ deny() {
   exit 0
 }
 
-# Merges first: they are matched on the whole command line.
+GH_API='(^|[^[:alnum:]_.-])gh[[:space:]]+api([[:space:]]|$)'
+
+# Merges and approvals first: they are matched on the whole command line.
 if grep -qE '(^|[^[:alnum:]_.-])gh[[:space:]]+pr[[:space:]]+merge([^[:alnum:]_-]|$)' <<<"$cmd"; then
   deny "merging a pull request is done by the owner (git-guard)"
 fi
-if grep -qE '(^|[^[:alnum:]_.-])gh[[:space:]]+api([[:space:]]|$)' <<<"$cmd" \
+if grep -qE "$GH_API" <<<"$cmd" \
   && grep -qE '/merges?([^[:alnum:]_-]|$)|mergePullRequest|enablePullRequestAutoMerge|mergeBranch|auto_merge' <<<"$cmd"; then
   deny "merging a pull request is done by the owner (git-guard)"
+fi
+# A review through the API: its endpoint or mutation, and the APPROVE event
+# (not APPROVED, a state read).
+if grep -qE "$GH_API" <<<"$cmd" \
+  && grep -qE '/reviews([^[:alnum:]_-]|$)|addPullRequestReview|submitPullRequestReview' <<<"$cmd" \
+  && grep -qE '(^|[^[:alnum:]_])APPROVE([^[:alnum:]_]|$)' <<<"$cmd"; then
+  deny "approving a pull request is done by the owner (git-guard)"
+fi
+# `gh pr review` approves with --approve, or -a alone or first in a cluster
+# of short flags (-ab <body>, -aR <repo>). Searched from `gh pr review` to the
+# end of the command, as one line with its quotes and separators blanked: a
+# body before the flag may hold `;`, `(`, line breaks or a heredoc. A body that
+# spells such a flag out is refused too: pass it with --body-file.
+flat=$(printf '%s\n' "$cmd" | tr '\n\t;&|()`"' '         ' | tr "'" ' ')
+if grep -qE '(^|[^[:alnum:]_.-])gh[[:space:]]+pr[[:space:]]+((-R|--repo)[=[:space:]]?[^[:space:]]+[[:space:]]+)*review[[:space:]](.*[[:space:]])?(--approve(=[^[:space:]]*)?|-a[^[:space:]]*)([[:space:]]|$)' <<<"$flat"; then
+  deny "approving a pull request is done by the owner (git-guard)"
 fi
 
 # One simple command per line: separators, subshells, substitutions and

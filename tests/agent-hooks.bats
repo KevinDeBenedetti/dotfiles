@@ -29,7 +29,8 @@ hook_cmd() { # hook_cmd <settings file> <index in PreToolUse[0].hooks>
 
 # The git steps the agent never takes: a push to a shared branch or HEAD, one
 # that names no branch, forces, deletes or pushes tags, a commit or push that
-# skips the hooks, and any merge of a pull request. Wrapped forms included.
+# skips the hooks, and any merge or approval of a pull request. Wrapped forms
+# included.
 git_deny_cases() {
   printf '%s\n' \
     "$G push" \
@@ -64,11 +65,28 @@ git_deny_cases() {
     "$GH api -X PUT repos/o/r/pulls/12/merge" \
     "$GH api repos/o/r/merges -f base=main -f head=x" \
     "$GH api graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'" \
-    "$GH api graphql -f query='mutation { enablePullRequestAutoMerge(input: {}) { clientMutationId } }'"
+    "$GH api graphql -f query='mutation { enablePullRequestAutoMerge(input: {}) { clientMutationId } }'" \
+    "$GH pr review --approve" \
+    "$GH pr review 12 --approve -b 'LGTM'" \
+    "$GH pr review 12 -a" \
+    "$GH pr review 12 -ab 'LGTM'" \
+    "$GH pr review 12 --repo o/r --approve=true" \
+    "$GH pr review 12 -aR o/r" \
+    "$GH pr -R o/r review 12 --approve" \
+    "$GH pr review 12 --body 'LGTM (CI green)' --approve" \
+    "$GH pr review 12 -b 'LGTM; ship it' --approve" \
+    "$GH pr review 12 -b 'Tests & docs look good' -a" \
+    "bash -c \"$GH pr review 12 --approve\"" \
+    "$GH api repos/o/r/pulls/12/reviews -f event=APPROVE" \
+    "$GH api -X POST repos/o/r/pulls/12/reviews/5/events -f event=APPROVE" \
+    "$GH api graphql -f query='mutation { addPullRequestReview(input: {event: APPROVE}) { clientMutationId } }'" \
+    "$GH api graphql -f query='mutation { submitPullRequestReview(input: {event: APPROVE}) { clientMutationId } }'" \
+    "$GH api graphql -F event=APPROVE -f query='mutation(\$e: PullRequestReviewEvent) { addPullRequestReview(input: {event: \$e}) { clientMutationId } }'"
 }
 
 # The git steps the agent takes itself: commit, push its own branch (forced
-# with a lease after a rebase), open and edit the pull request.
+# with a lease after a rebase), open and edit the pull request, and review one
+# without approving it (comment, request changes).
 git_allow_cases() {
   printf '%s\n' \
     "$G status" \
@@ -86,7 +104,16 @@ git_allow_cases() {
     "$G push -o ci.skip origin feat/x" \
     "$GH pr create --base main --title x --body-file f" \
     "$GH pr edit 12 --body-file f" \
-    "$GH api repos/o/r/pulls/12"
+    "$GH api repos/o/r/pulls/12" \
+    "$GH pr review 12 --comment -b 'nit: rename'" \
+    "$GH pr review 12 -c -b x" \
+    "$GH pr review 12 --request-changes --body-file f" \
+    "$GH pr review 12 -r -b x" \
+    "$GH api repos/o/r/pulls/12/reviews" \
+    "$GH api repos/o/r/pulls/12/reviews --jq '.[] | select(.state == \"APPROVED\")'" \
+    "$GH api repos/o/r/pulls/12/reviews -f event=COMMENT -f body=x" \
+    "$GH api repos/o/r/pulls/12/reviews -f event=REQUEST_CHANGES -f body=x" \
+    "$GH api graphql -f query='mutation { addPullRequestReview(input: {event: COMMENT}) { clientMutationId } }'"
 }
 
 assert_hook_guards_git() {
@@ -106,8 +133,19 @@ assert_hook_guards_git() {
   assert_output '"$HOME/.claude/hooks/git-guard.sh"'
 }
 
-@test "git-guard lets the agent commit, push its branch and open a pull request, never merge" {
+@test "git-guard lets the agent commit, push its branch and open a pull request, never merge or approve" {
   assert_hook_guards_git "bash '$CONFIG_DIR/claude/hooks/git-guard.sh'"
+}
+
+@test "git-guard refuses an approval spread over several lines" {
+  local hook="bash '$CONFIG_DIR/claude/hooks/git-guard.sh'" c
+  for c in "$GH pr review 12 \\"$'\n'"  --approve" \
+    "$GH pr review 12 --body \"\$(cat <<'EOF'"$'\n'"Looks good."$'\n'"EOF"$'\n'")\" --approve"; do
+    run run_hook "$hook" "$c"
+    assert_output --partial '"deny"' || { echo "not denied: $c" >&2; return 1; }
+  done
+  run run_hook "$hook" "$GH pr review 12 --comment \\"$'\n'"  --body-file f"
+  refute_output --partial '"deny"'
 }
 
 @test "agent-guard runs git-guard, linked next to it" {

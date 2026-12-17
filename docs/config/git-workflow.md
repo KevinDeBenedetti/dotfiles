@@ -8,8 +8,8 @@ Agents commit, push and open the pull request; you review and merge. The
 shared `git-workflow` skill (`config/skills/git-workflow/`) runs the sequence
 below on a branch of the agent's own, then gives you the pull request's URL.
 `/next-issue`, `/next-task`, `/commit` and `/pr` all end this way.
-`git-guard.sh` keeps the agent's pushes to that branch and every merge yours
-([Guardrails](#guardrails)).
+`git-guard.sh` keeps the agent's pushes to that branch, and every merge and
+approval yours ([Guardrails](#guardrails)).
 
 ## Runnable commands
 
@@ -163,7 +163,8 @@ Copilot and OpenCode. It lets the agent commit, push a branch of its own and
 open its pull request, and refuses a push to `main`, `master`, `dev`,
 `develop` or `HEAD`, a force push but `--force-with-lease`, `--no-verify`,
 tags, deletions and every merge: `gh pr merge` is denied too, so you merge.
-Approving a pull request or enabling auto-merge stays yours as well.
+It refuses approvals as well (`gh pr review --approve`, an `APPROVE` review
+through `gh api`), and enabling auto-merge stays yours.
 
 `git commit`, `git push`, `gh pr create` and `gh pr edit` have no allow rule:
 whether the agent runs them at once depends on the session's permission mode.

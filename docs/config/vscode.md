@@ -110,7 +110,7 @@ is the reference) and OpenCode (`config/opencode/opencode.json`):
 
 | Rule                                                                                        | Copilot mechanism                                       |
 | ------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `gh pr merge`, `gh repo delete` blocked; pushes limited (`git-guard.sh`)                   | `agent-guard` hook → `deny`                             |
+| `gh pr merge`, `gh pr review --approve`, `gh repo delete` blocked; pushes limited (`git-guard.sh`) | `agent-guard` hook → `deny`                             |
 | `gh auth token`, `git credential`, `kubectl get secret`                                     | `agent-guard` hook → `deny`                             |
 | `kubectl` read-only (mutating verbs blocked)                                                | `agent-guard` hook → `deny`; read verbs auto-approved   |
 | `terraform apply/destroy`, `gh api`, `gh auth status`, `kubectl config view`                | `agent-guard` hook → `ask`                              |
