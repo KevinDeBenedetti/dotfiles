@@ -65,7 +65,7 @@ hooks = [
 [[repos]]
 repo = "https://github.com/adrienverge/yamllint"
 # renovate: datasource=github-tags depName=adrienverge/yamllint
-rev = "be92e15345b32661abee2e675d765ae79686eb4c"  # frozen: v1.37.0
+rev = "cba56bcde1fdd01c1deb3f945e69764c291a6530"  # frozen: v1.38.0
 hooks = [
   { id = "yamllint", args = ["--config-file", ".yamllint.yml"] },
 ]
@@ -74,7 +74,7 @@ hooks = [
 [[repos]]
 repo = "https://github.com/rhysd/actionlint"
 # renovate: datasource=github-tags depName=rhysd/actionlint
-rev = "0933c147c9d6587653d45fdcb4c497c57a65f9af"  # frozen: v1.7.10
+rev = "914e7df21a07ef503a81201c76d2b11c789d3fca"  # frozen: v1.7.12
 hooks = [
   { id = "actionlint" },
 ]
@@ -89,7 +89,7 @@ hooks = [
 [[repos]]
 repo = "https://github.com/renovatebot/pre-commit-hooks"
 # renovate: datasource=github-tags depName=renovatebot/pre-commit-hooks
-rev = "416b68126322e9321373a6fb30419e126b8fdfb0"  # frozen: 45.1.0
+rev = "b83107e66e7eca18800c55922730b66c34ec05a9"  # frozen: 45.35.1
 hooks = [
   { id = "renovate-config-validator", args = ["--strict", "--no-global"], files = "^renovate\\.json$" },
 ]
