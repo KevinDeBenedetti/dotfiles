@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.2](https://github.com/KevinDeBenedetti/dotfiles/compare/v0.25.1...v0.25.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* **debian:** set DEBIAN_FRONTEND in apt_install whatever $SUDO holds ([3a400be](https://github.com/KevinDeBenedetti/dotfiles/commit/3a400be1306c77cbbba99ebc9afbfaa4b6801285)), closes [#314](https://github.com/KevinDeBenedetti/dotfiles/issues/314)
+
 ## [0.25.1](https://github.com/KevinDeBenedetti/dotfiles/compare/v0.25.0...v0.25.1) (2026-12-17)
 
 
