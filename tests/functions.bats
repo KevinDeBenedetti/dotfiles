@@ -513,6 +513,39 @@ wt_save() { # wt_save <dir> — record everything as one revision
   assert_failure
 }
 
+@test "wt rm removes a clean worktree with checked-out submodules, refuses a dirty one" {
+  wt_fixture
+  git config --global protocol.file.allow always
+  local lib="$BATS_TEST_TMPDIR/lib"
+  git init -q -b main "$lib" && echo lib >"$lib/lib.txt" && wt_save "$lib"
+  git -C "$MAIN" submodule add -q "$lib" lib 2>/dev/null
+  wt_save "$MAIN"
+  local clean="$MAIN/.claude/worktrees/clean" dirty="$MAIN/.claude/worktrees/dirty"
+  git -C "$MAIN" worktree add -q -b worktree-clean "$clean" 2>/dev/null
+  git -C "$MAIN" worktree add -q -b worktree-dirty "$dirty" 2>/dev/null
+  git -C "$clean" submodule update -q --init 2>/dev/null
+  git -C "$dirty" submodule update -q --init 2>/dev/null
+  [ -f "$clean/lib/lib.txt" ] || fail "the submodule is not checked out"
+  cd "$MAIN"
+  run wt rm clean
+  assert_success
+  [ ! -d "$clean" ] || fail "the clean worktree is still there"
+  # A change inside a submodule is a change: refused, -f named.
+  echo new >"$dirty/lib/new.txt"
+  run wt rm dirty
+  assert_failure
+  assert_output --partial "wt rm -f dirty"
+  [ -f "$dirty/lib/new.txt" ] || fail "the dirty worktree was removed"
+  # An unpushed submodule commit, recorded by the worktree: status is clean,
+  # but the commit lives only in the worktree's git directory.
+  wt_save "$dirty/lib"
+  wt_save "$dirty"
+  assert_equal "$(git -C "$dirty" status --porcelain --ignore-submodules=none)" ""
+  run wt rm dirty
+  assert_failure
+  [ -d "$dirty" ] || fail "the worktree with an unpushed submodule commit was removed"
+}
+
 @test "wt rm of an unknown name fails and leaves the shell where it was" {
   wt_fixture
   cd "$WT/src"

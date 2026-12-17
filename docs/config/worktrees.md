@@ -95,10 +95,12 @@ Once its branch is pushed, from any checkout of the repository:
 wt rm <name>
 ```
 
-It refuses a worktree with changes (`wt rm -f <name>` forces), then deletes
-the `worktree-<name>` branch only if it is merged. Claude Code offers the same
-removal when the session exits. Either way, every gitignored file of the
-worktree goes with it; the env links go, their targets stay.
+It refuses a worktree with changes (`wt rm -f <name>` forces). Checked-out
+submodules do not stop it as long as none has a change, a stash or a commit
+that no remote has: their git directories go with the worktree. Then it
+deletes the `worktree-<name>` branch only if it is merged. Claude Code offers
+the same removal when the session exits. Either way, every gitignored file of
+the worktree goes with it; the env links go, their targets stay.
 
 ## Pitfalls
 
