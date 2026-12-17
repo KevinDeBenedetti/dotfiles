@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.25.1](https://github.com/KevinDeBenedetti/dotfiles/compare/v0.25.0...v0.25.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **deps:** refresh the pinned SHA-256 of helm ([3cd3e8e](https://github.com/KevinDeBenedetti/dotfiles/commit/3cd3e8e5cee10d06e7b34bb407c71d0c37a688b8)), closes [#298](https://github.com/KevinDeBenedetti/dotfiles/issues/298)
+* **deps:** refresh the pinned SHA-256 of proto and k9s ([94e15e5](https://github.com/KevinDeBenedetti/dotfiles/commit/94e15e50db9a24a82bf9a57d6f967f4c288cc7a4)), closes [#249](https://github.com/KevinDeBenedetti/dotfiles/issues/249)
+* **hooks:** catch an approval split by a line continuation before the review subcommand ([3b0ae46](https://github.com/KevinDeBenedetti/dotfiles/commit/3b0ae46796ae7821e95a6b6f8a2f0ce9b179062b)), closes [#273](https://github.com/KevinDeBenedetti/dotfiles/issues/273)
+* **hooks:** refuse pull request approvals in the git guard ([4bc2c34](https://github.com/KevinDeBenedetti/dotfiles/commit/4bc2c34d6b87136ecb018abe3b11c0d307677ddb)), closes [#273](https://github.com/KevinDeBenedetti/dotfiles/issues/273)
+* **settings:** tell auto mode that agents commit, push and open pull requests ([41e9ce0](https://github.com/KevinDeBenedetti/dotfiles/commit/41e9ce003372a165ae6a4cd996c0e2e260bc21ff)), closes [#296](https://github.com/KevinDeBenedetti/dotfiles/issues/296)
+
 ## [0.25.0](https://github.com/KevinDeBenedetti/dotfiles/compare/v0.24.0...v0.25.0) (2026-12-17)
 
 
