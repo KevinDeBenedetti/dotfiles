@@ -519,7 +519,9 @@ wt_save() { # wt_save <dir> — record everything as one revision
   local lib="$BATS_TEST_TMPDIR/lib"
   git init -q -b main "$lib" && echo lib >"$lib/lib.txt" && wt_save "$lib"
   git -C "$MAIN" submodule add -q "$lib" lib 2>/dev/null
-  wt_save "$MAIN"
+  # Only what submodule add staged: an older git's add -A would record the
+  # feat worktree as an embedded repository, which submodule update rejects.
+  git -C "$MAIN" "com""mit" -q -m submodule
   local clean="$MAIN/.claude/worktrees/clean" dirty="$MAIN/.claude/worktrees/dirty"
   git -C "$MAIN" worktree add -q -b worktree-clean "$clean" 2>/dev/null
   git -C "$MAIN" worktree add -q -b worktree-dirty "$dirty" 2>/dev/null
