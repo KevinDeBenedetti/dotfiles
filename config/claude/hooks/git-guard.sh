@@ -62,10 +62,11 @@ if grep -qE "$GH_API" <<<"$cmd" \
 fi
 # `gh pr review` approves with --approve, or -a alone or first in a cluster
 # of short flags (-ab <body>, -aR <repo>). Searched from `gh pr review` to the
-# end of the command, as one line with its quotes and separators blanked: a
-# body before the flag may hold `;`, `(`, line breaks or a heredoc. A body that
-# spells such a flag out is refused too: pass it with --body-file.
-flat=$(printf '%s\n' "$cmd" | tr '\n\t;&|()`"' '         ' | tr "'" ' ')
+# end of the command, as one line with its quotes, separators and line
+# continuations blanked: a body before the flag may hold `;`, `(`, line breaks
+# or a heredoc. A body that spells such a flag out is refused too: pass it
+# with --body-file.
+flat=$(printf '%s\n' "$cmd" | tr '\n\t;&|()`"\\' '          ' | tr "'" ' ')
 if grep -qE '(^|[^[:alnum:]_.-])gh[[:space:]]+pr[[:space:]]+((-R|--repo)[=[:space:]]?[^[:space:]]+[[:space:]]+)*review[[:space:]](.*[[:space:]])?(--approve(=[^[:space:]]*)?|-a[^[:space:]]*)([[:space:]]|$)' <<<"$flat"; then
   deny "approving a pull request is done by the owner (git-guard)"
 fi
