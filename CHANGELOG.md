@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.25.0](https://github.com/KevinDeBenedetti/dotfiles/compare/v0.24.0...v0.25.0) (2026-12-17)
+
+
+### Features
+
+* **agents:** let agents commit, push and open the pull request in the rules and docs ([852ab77](https://github.com/KevinDeBenedetti/dotfiles/commit/852ab773123dd02b751ee5db96eabdddd85f7d33)), closes [#264](https://github.com/KevinDeBenedetti/dotfiles/issues/264) [#268](https://github.com/KevinDeBenedetti/dotfiles/issues/268)
+* **agents:** never work on or target a generated session branch ([799a5de](https://github.com/KevinDeBenedetti/dotfiles/commit/799a5deec5d46585152985c1793f96d5759a2ec2)), closes [#264](https://github.com/KevinDeBenedetti/dotfiles/issues/264)
+* **agents:** sign agent commits with a signing-only key of their own ([86dc590](https://github.com/KevinDeBenedetti/dotfiles/commit/86dc5909b8104bf37da3ad384b74d6e1836999e6)), closes [#270](https://github.com/KevinDeBenedetti/dotfiles/issues/270)
+* fewer auto mode interruptions and a review brief at hand-over ([17eab61](https://github.com/KevinDeBenedetti/dotfiles/commit/17eab6133953f37b2f2c54c1691b313cba35dccf)), closes [#253](https://github.com/KevinDeBenedetti/dotfiles/issues/253) [#254](https://github.com/KevinDeBenedetti/dotfiles/issues/254) [#255](https://github.com/KevinDeBenedetti/dotfiles/issues/255) [#256](https://github.com/KevinDeBenedetti/dotfiles/issues/256) [#257](https://github.com/KevinDeBenedetti/dotfiles/issues/257) [#258](https://github.com/KevinDeBenedetti/dotfiles/issues/258) [#251](https://github.com/KevinDeBenedetti/dotfiles/issues/251) [#252](https://github.com/KevinDeBenedetti/dotfiles/issues/252) [#250](https://github.com/KevinDeBenedetti/dotfiles/issues/250)
+* guard shell commands against secret files and point worktree sessions to their skill ([650523a](https://github.com/KevinDeBenedetti/dotfiles/commit/650523afed1ed88f2b3180a73f361e1cb4e4442d)), closes [#191](https://github.com/KevinDeBenedetti/dotfiles/issues/191) [#206](https://github.com/KevinDeBenedetti/dotfiles/issues/206) [#210](https://github.com/KevinDeBenedetti/dotfiles/issues/210) [#211](https://github.com/KevinDeBenedetti/dotfiles/issues/211) [#212](https://github.com/KevinDeBenedetti/dotfiles/issues/212) [#226](https://github.com/KevinDeBenedetti/dotfiles/issues/226) [#227](https://github.com/KevinDeBenedetti/dotfiles/issues/227) [#228](https://github.com/KevinDeBenedetti/dotfiles/issues/228)
+* **hooks:** check Conventional Commits at the commit-msg stage ([0ad8ee2](https://github.com/KevinDeBenedetti/dotfiles/commit/0ad8ee2d4f7b107fd8109d473549e08b60b11c7e)), closes [#269](https://github.com/KevinDeBenedetti/dotfiles/issues/269)
+* **settings:** ask before gh api only when it writes, and before gh auth status ([e1ebf28](https://github.com/KevinDeBenedetti/dotfiles/commit/e1ebf2874273ed83f5adeea756b1efaedcb64a54))
+* **settings:** let agents commit and push their own branch, never merge ([3cbff2d](https://github.com/KevinDeBenedetti/dotfiles/commit/3cbff2dce045fffba80c65e0831078ce94781013)), closes [#266](https://github.com/KevinDeBenedetti/dotfiles/issues/266)
+* **settings:** make Fable the default advisor of every new session ([6211ff5](https://github.com/KevinDeBenedetti/dotfiles/commit/6211ff5c36bc3e7ec224eb468fe6cd06f9c4f954)), closes [#272](https://github.com/KevinDeBenedetti/dotfiles/issues/272)
+* **skills:** let the agent commit, push and open the pull request itself ([2d30f9d](https://github.com/KevinDeBenedetti/dotfiles/commit/2d30f9dfa6849a1aee2c063a4fb2538a57692bd6)), closes [#267](https://github.com/KevinDeBenedetti/dotfiles/issues/267) [#282](https://github.com/KevinDeBenedetti/dotfiles/issues/282) [#264](https://github.com/KevinDeBenedetti/dotfiles/issues/264)
+* **skills:** organize issues as features, user stories and tasks ([3e998a6](https://github.com/KevinDeBenedetti/dotfiles/commit/3e998a6715b58daf2e84edf4a1b08ced6c5a293c))
+* **terminal:** add Catppuccin Terminal.app profiles ([1f9b081](https://github.com/KevinDeBenedetti/dotfiles/commit/1f9b08152db0f3aa7309790afaec795bdd03b023))
+* **zsh:** add a Starship prompt with the kube context ([dcc839a](https://github.com/KevinDeBenedetti/dotfiles/commit/dcc839afb94cf4552373a132002f160f4c859110))
+
+
+### Bug Fixes
+
+* **shell:** keep the wt helpers in the shell snapshot of the chat ([e38a3ce](https://github.com/KevinDeBenedetti/dotfiles/commit/e38a3ce6d354872786d4fa7acde848531b4e705b)), closes [#234](https://github.com/KevinDeBenedetti/dotfiles/issues/234)
+* **shell:** let wt rm remove a clean worktree whose submodules are checked out ([6972bbe](https://github.com/KevinDeBenedetti/dotfiles/commit/6972bbe2c2940c3871e4116b0f504266f3317dde)), closes [#235](https://github.com/KevinDeBenedetti/dotfiles/issues/235)
+* **terminal:** import the profiles through defaults while Terminal.app is quit ([275fe85](https://github.com/KevinDeBenedetti/dotfiles/commit/275fe85b58aec44a52881d6d5ee1b4c26196d96c))
+
 ## [0.24.0](https://github.com/KevinDeBenedetti/dotfiles/compare/v0.23.0...v0.24.0) (2026-12-03)
 
 
