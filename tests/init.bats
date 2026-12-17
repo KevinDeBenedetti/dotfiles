@@ -402,7 +402,32 @@ bootstrap_block() {
   # shellcheck source=../os/helpers/apt.sh
   SUDO="$rec" bash -c "source '$REPO_ROOT/os/helpers/apt.sh' && apt_install ufw fail2ban"
   run cat "$BATS_TEST_TMPDIR/calls"
-  assert_output 'apt-get install -y --no-install-recommends -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold ufw fail2ban'
+  assert_output 'env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold ufw fail2ban'
+}
+
+@test "apt_install passes DEBIAN_FRONTEND through a bare SUDO=sudo (issue 314)" {
+  # A setup script run on its own gets SUDO=sudo, which drops the variable
+  # (env_reset): apt_install sets it past sudo, whatever the environment holds.
+  local bin="$BATS_TEST_TMPDIR/bin"
+  mkdir -p "$bin"
+  # A sudo that drops DEBIAN_FRONTEND, as env_reset does.
+  printf '#!/bin/sh\nexec env -u DEBIAN_FRONTEND "$@"\n' >"$bin/sudo"
+  printf '#!/bin/sh\nprintf "%%s\\n" "${DEBIAN_FRONTEND:-unset}" >>"%s/frontend"\n' "$BATS_TEST_TMPDIR" >"$bin/apt-get"
+  chmod +x "$bin/sudo" "$bin/apt-get"
+  # shellcheck source=../os/helpers/apt.sh
+  env -u DEBIAN_FRONTEND PATH="$bin:$PATH" SUDO=sudo \
+    bash -c "source '$REPO_ROOT/os/helpers/apt.sh' && apt_install crowdsec"
+  run cat "$BATS_TEST_TMPDIR/frontend"
+  assert_output 'noninteractive'
+}
+
+@test "apt_install sets DEBIAN_FRONTEND without SUDO, as root (issue 314)" {
+  run env -u DEBIAN_FRONTEND SUDO= bash -c "
+    source '$REPO_ROOT/os/helpers/apt.sh'
+    apt-get() { printf '%s\n' \"\${DEBIAN_FRONTEND:-unset} \$*\"; }
+    apt_install kubectl"
+  assert_success
+  assert_output 'noninteractive install -y --no-install-recommends -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold kubectl'
 }
 
 @test "the Debian scripts install packages through apt_install only (issue 178)" {

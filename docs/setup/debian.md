@@ -70,11 +70,13 @@ Installed unconditionally before any profile (via `apt`), after an
 [Oh My Zsh](https://ohmyz.sh) is also installed at this stage if `~/.oh-my-zsh` does not exist: it is cloned at the commit pinned in `os/helpers/oh-my-zsh.sh`, with no installer script, and updates itself from `master` afterwards.
 
 apt never prompts: `init.sh` exports `DEBIAN_FRONTEND=noninteractive` (passed
-through `sudo` too) for every profile. Its upgrade and every install of the
-profiles keep the local version of a packaged config file changed on the host
-(dpkg `--force-confdef --force-confold`, through `apt_install` in
-`os/helpers/apt.sh`): the SSH server's that cloud-init edits, or `ufw`'s,
-`fail2ban`'s and `crowdsec`'s when a profile runs again.
+through `sudo` too) for every profile, and `apt_install` sets it on each
+install itself, past `sudo`, so a `setup-*.sh` script run on its own with
+`SUDO=sudo` does not stop on a debconf question either. Its upgrade and every
+install of the profiles keep the local version of a packaged config file
+changed on the host (dpkg `--force-confdef --force-confold`, through
+`apt_install` in `os/helpers/apt.sh`): the SSH server's that cloud-init edits,
+or `ufw`'s, `fail2ban`'s and `crowdsec`'s when a profile runs again.
 
 ## Profiles
 
