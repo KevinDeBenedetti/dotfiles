@@ -466,87 +466,96 @@ vpn() {
 	esac
 }
 
-# _wt_main — the main checkout of the current repository, from any of its
-# worktrees.
-_wt_main() {
-	local common
-	if ! common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
-		echo "Error: not in a git repository." >&2
-		return 1
-	fi
-	dirname "$common"
-}
-
-# _wt_help [subcommand] — the help of wt, or of one of its subcommands.
-_wt_help() {
-	case "${1:-}" in
-	env)
-		printf "Usage:\n"
-		printf "  wt env [<file>...]  link the main checkout's env files into this worktree:\n"
-		printf "                      the files given, else 'git config dotfiles.worktreeEnv',\n"
-		printf "                      else .env .env.local. A regular file there is kept.\n"
-		;;
-	base)
-		printf "Usage:\n"
-		printf "  wt base             print the branch 'claude --worktree' starts from (origin/HEAD).\n"
-		printf "  wt base <branch>    fetch <branch> and point origin/HEAD at it (e.g. dev).\n"
-		printf "  wt base --reset     point origin/HEAD back at the remote's default branch.\n"
-		;;
-	ls)
-		printf "Usage:\n"
-		printf "  wt ls               list the worktrees (git worktree list).\n"
-		;;
-	code)
-		printf "Usage:\n"
-		printf "  wt code <name>      open .claude/worktrees/<name> in VS Code.\n"
-		;;
-	rm)
-		printf "Usage:\n"
-		printf "  wt rm [-f] <name>   remove .claude/worktrees/<name> (-f: even with changes),\n"
-		printf "                      then its worktree-<name> branch if merged. Link targets stay.\n"
-		;;
-	*)
-		printf "Description:\n"
-		printf "  Manage the worktrees of the current repository (claude --worktree <name>\n"
-		printf "  creates them under .claude/worktrees/). Works from any of its worktrees.\n\n"
-		printf "Usage:\n"
-		printf "  wt env [<file>...]  link the main checkout's env files into this worktree.\n"
-		printf "  wt base [<branch>]  show or set the branch new worktrees start from.\n"
-		printf "  wt base --reset     reset it to the remote's default branch.\n"
-		printf "  wt ls               list the worktrees.\n"
-		printf "  wt code <name>      open a worktree in VS Code.\n"
-		printf "  wt rm [-f] <name>   remove a worktree and its merged branch.\n"
-		printf "  wt <subcommand> -h  help of a subcommand.\n"
-		;;
-	esac
-}
-
+# wt — every helper lives in its body: Claude Code runs the chat's commands
+# (`!wt …`) in a shell snapshot that keeps no function whose name starts with
+# `_`.
 wt() {
-	local sub="${1:-}"
+	local sub="${1:-}" help=""
 	[ "$#" -gt 0 ] && shift
 	case "$sub" in
-	"" | -h | --help)
-		_wt_help
-		return 0
+	"" | -h | --help) help=wt ;;
+	env | base | ls | code | rm)
+		if [ "${1:-}" = -h ] || [ "${1:-}" = --help ]; then
+			help=$sub
+		fi
 		;;
-	env | base | ls | code | rm) ;;
 	*)
 		echo "Error: unknown subcommand '$sub' (see 'wt -h')." >&2
 		return 1
 		;;
 	esac
-	if [ "${1:-}" = -h ] || [ "${1:-}" = --help ]; then
-		_wt_help "$sub"
+	if [ -n "$help" ]; then
+		case "$help" in
+		env)
+			printf "Usage:\n"
+			printf "  wt env [<file>...]  link the main checkout's env files into this worktree:\n"
+			printf "                      the files given, else 'git config dotfiles.worktreeEnv',\n"
+			printf "                      else .env .env.local. A regular file there is kept.\n"
+			;;
+		base)
+			printf "Usage:\n"
+			printf "  wt base             print the branch 'claude --worktree' starts from (origin/HEAD).\n"
+			printf "  wt base <branch>    fetch <branch> and point origin/HEAD at it (e.g. dev).\n"
+			printf "  wt base --reset     point origin/HEAD back at the remote's default branch.\n"
+			;;
+		ls)
+			printf "Usage:\n"
+			printf "  wt ls               list the worktrees (git worktree list).\n"
+			;;
+		code)
+			printf "Usage:\n"
+			printf "  wt code <name>      open .claude/worktrees/<name> in VS Code.\n"
+			;;
+		rm)
+			printf "Usage:\n"
+			printf "  wt rm [-f] <name>   remove .claude/worktrees/<name> (-f: even with changes),\n"
+			printf "                      then its worktree-<name> branch if merged. Link targets stay.\n"
+			;;
+		*)
+			printf "Description:\n"
+			printf "  Manage the worktrees of the current repository (claude --worktree <name>\n"
+			printf "  creates them under .claude/worktrees/). Works from any of its worktrees.\n\n"
+			printf "Usage:\n"
+			printf "  wt env [<file>...]  link the main checkout's env files into this worktree.\n"
+			printf "  wt base [<branch>]  show or set the branch new worktrees start from.\n"
+			printf "  wt base --reset     reset it to the remote's default branch.\n"
+			printf "  wt ls               list the worktrees.\n"
+			printf "  wt code <name>      open a worktree in VS Code.\n"
+			printf "  wt rm [-f] <name>   remove a worktree and its merged branch.\n"
+			printf "  wt <subcommand> -h  help of a subcommand.\n"
+			;;
+		esac
 		return 0
 	fi
 
 	local main dir force="" head
+	if [ "$sub" = rm ] && [ "${1:-}" = -f ]; then
+		force=--force
+		shift
+	fi
+	case "$sub" in
+	code | rm)
+		if [ -z "${1:-}" ]; then
+			echo "Error: missing worktree name (see 'wt ls')." >&2
+			return 1
+		fi
+		;;
+	esac
+	# The main checkout of the current repository, from any of its worktrees.
+	case "$sub" in
+	base | code | rm)
+		if ! main=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
+			echo "Error: not in a git repository." >&2
+			return 1
+		fi
+		main=$(dirname "$main")
+		;;
+	esac
 	case "$sub" in
 	env)
 		"$HOME/.config/dotfiles/worktree-env.sh" "$@"
 		;;
 	base)
-		main=$(_wt_main) || return 1
 		if [ "${1:-}" = --reset ]; then
 			git -C "$main" remote set-head origin --auto >/dev/null || return 1
 		elif [ -n "${1:-}" ]; then
@@ -563,11 +572,6 @@ wt() {
 		git worktree list "$@"
 		;;
 	code)
-		if [ -z "${1:-}" ]; then
-			echo "Error: missing worktree name (see 'wt ls')." >&2
-			return 1
-		fi
-		main=$(_wt_main) || return 1
 		dir="$main/.claude/worktrees/$1"
 		if [ ! -d "$dir" ]; then
 			echo "Error: no worktree at $dir (see 'wt ls')." >&2
@@ -576,15 +580,6 @@ wt() {
 		code "$dir"
 		;;
 	rm)
-		if [ "${1:-}" = -f ]; then
-			force=--force
-			shift
-		fi
-		if [ -z "${1:-}" ]; then
-			echo "Error: missing worktree name (see 'wt ls')." >&2
-			return 1
-		fi
-		main=$(_wt_main) || return 1
 		dir="$main/.claude/worktrees/$1"
 		if [ ! -d "$dir" ]; then
 			echo "Error: no worktree at $dir (see 'wt ls')." >&2

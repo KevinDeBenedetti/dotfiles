@@ -14,7 +14,7 @@ setup() {
   eval "$(sed '/^local /d' "$REPO_ROOT/config/shell/functions.sh")"
 
   # Export all functions so `run` (subshell) can find them
-  export -f b64d b64e brewsuggest browser cheat_glow check_cert cleanmac _cleanmac_path dks kbp randompass timestampd timestampe vpn lsfn wt _wt_main _wt_help
+  export -f b64d b64e brewsuggest browser cheat_glow check_cert cleanmac _cleanmac_path dks kbp randompass timestampd timestampe vpn lsfn wt
 }
 
 # --- b64e / b64d ---
@@ -416,6 +416,25 @@ wt_save() { # wt_save <dir> — record everything as one revision
   run wt bogus
   assert_failure
   assert_output --partial "unknown subcommand"
+}
+
+# Claude Code runs the chat's commands (`!wt …`) in a shell snapshot that
+# keeps no function whose name starts with `_`: wt must work without them.
+@test "wt works in a shell that has only its non-underscore functions" {
+  wt_fixture
+  local snapshot="$BATS_TEST_TMPDIR/snapshot.sh" fn
+  : >"$snapshot"
+  while read -r fn; do
+    declare -f "$fn" >>"$snapshot"
+  done < <(declare -F | awk '{ print $3 }' | grep -v '^_')
+  run env -i LC_ALL=C HOME="$HOME" PATH="$PATH" GIT_CONFIG_GLOBAL="$GIT_CONFIG_GLOBAL" \
+    GIT_CONFIG_NOSYSTEM=1 bash --noprofile --norc -c \
+    ". '$snapshot' && cd '$WT' && wt -h && wt rm -h && wt base && wt code nope"
+  assert_failure 1
+  refute_output --partial "command not found"
+  assert_line "claude --worktree starts from origin/main"
+  assert_line --partial "Error: no worktree at"
+  assert_output --partial "wt rm [-f] <name>"
 }
 
 @test "wt env links the env files through the linked script" {
