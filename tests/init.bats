@@ -428,3 +428,11 @@ bootstrap_block() {
   run grep -nE '^(ARG|ENV)[[:space:]].*DEBIAN_FRONTEND' "$REPO_ROOT/tests/docker/Dockerfile.test"
   assert_failure
 }
+
+@test "the Docker test stages pass DEBIAN_FRONTEND inline to their apt installs" {
+  # sudo drops it (env_reset), and debconf falls back to Teletype without it.
+  run grep -cE 'apt-get (install|purge)' "$REPO_ROOT/tests/docker/Dockerfile.test"
+  refute_output 0
+  run bash -c "grep -nE 'apt-get (install|purge)' '$REPO_ROOT/tests/docker/Dockerfile.test' | grep -vE 'DEBIAN_FRONTEND=noninteractive apt-get (install|purge)'"
+  assert_output ''
+}
