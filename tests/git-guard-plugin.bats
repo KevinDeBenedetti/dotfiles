@@ -3,7 +3,7 @@
 # Tests for the OpenCode git-guard plugin (config/opencode/plugins/
 # git-guard.ts): it runs the shared guard, config/claude/hooks/git-guard.sh,
 # on every shell command, and refuses what the guard denies (a push to a
-# shared branch, a forced one, a merge) through both of OpenCode's
+# shared branch, a forced one, a merge, an approval) through both of OpenCode's
 # entrypoints. The guard's own cases are in tests/agent-hooks.bats.
 
 setup() {
@@ -52,11 +52,16 @@ verdict() {
 @test "the plugin refuses what git-guard denies, through both entrypoints" {
   local entry c
   for entry in setup server; do
-    for c in "$G push origin main" "$G push --force origin feat/x" "$GH pr merge 3"; do
+    for c in "$G push origin main" "$G push --force origin feat/x" "$GH pr merge 3" \
+      "$GH pr review 3 --approve" "$GH pr review 3 -a" \
+      "$GH api repos/o/r/pulls/3/reviews -f event=APPROVE" \
+      "$GH api graphql -f query='mutation { addPullRequestReview(input: {event: APPROVE}) { clientMutationId } }'" \
+      "$GH api graphql -f query='mutation { submitPullRequestReview(input: {event: APPROVE}) { clientMutationId } }'"; do
       run verdict "$c" "$entry"
       assert_output --partial "git-guard" || { echo "not refused ($entry): $c" >&2; return 1; }
     done
-    for c in "$G push -u origin feat/x" "$G commit -m 'fix: x'" "$GH pr create --title x --body-file f" "ls"; do
+    for c in "$G push -u origin feat/x" "$G commit -m 'fix: x'" "$GH pr create --title x --body-file f" "ls" \
+      "$GH pr review 3 --comment -b x" "$GH pr review 3 --request-changes -b x"; do
       run verdict "$c" "$entry"
       assert_output allowed || { echo "wrongly refused ($entry): $c" >&2; return 1; }
     done

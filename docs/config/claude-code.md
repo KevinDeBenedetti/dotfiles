@@ -290,7 +290,7 @@ Changes made in the working copy go live only after review, commit and
 
 | Event              | Command              | Purpose                                                                                                            |
 | ------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `PreToolUse`       | `git-guard.sh`       | Blocks a push to a shared branch or `HEAD`, without a named branch, forced, of tags or deleting, `--no-verify`, any merge |
+| `PreToolUse`       | `git-guard.sh`       | Blocks a push to a shared branch or `HEAD`, without a named branch, forced, of tags or deleting, `--no-verify`, any merge or approval of a pull request |
 | `PreToolUse`       | inline `jq` + `grep` | Blocks mutating `kubectl` verbs — kubectl is read-only for agents                                                  |
 | `PreToolUse`       | inline `jq` + `grep` | Blocks `kubectl … get secret(s)` whatever the flags, namespace or `rtk` prefix — deny rules only match plain forms |
 | `PreToolUse`       | `rtk hook claude`    | Rewrites Bash commands through `rtk` for token-optimized output                                                    |
@@ -306,9 +306,18 @@ Changes made in the working copy go live only after review, commit and
 (`git push -u origin <branch>`, `--force-with-lease` after a rebase) and open
 the pull request; it refuses a push to `main`, `master`, `dev`, `develop` or
 `HEAD`, one that names no branch, `--force`/`-f`/`+<refspec>`, `--all`,
-`--mirror`, tags, a deletion, a commit or push with `--no-verify`, and every
+`--mirror`, tags, a deletion, a commit or push with `--no-verify`, every
 merge (`gh pr merge`, the `gh api` merge endpoints, the `mergePullRequest` and
-`enablePullRequestAutoMerge` mutations). VS Code Copilot runs the same script
+`enablePullRequestAutoMerge` mutations) and every approval
+(`gh pr review --approve` or `-a`, a `gh api` review with the `APPROVE` event:
+REST `…/pulls/<n>/reviews`, the `addPullRequestReview` and
+`submitPullRequestReview` mutations). A review that comments or requests
+changes stays allowed, its body passed with `--body-file`: a body on the
+command line that spells out `-a` or `--approve` is refused too, and a review
+sent from a file (`gh api --input`) is not seen. The agent acts with your
+credentials: GitHub stops it
+approving your own pull requests, not a Renovate one, whose approval can
+unblock an automerge. VS Code Copilot runs the same script
 (`config/copilot/hooks/git-guard.sh` links to it) and so does OpenCode, through
 the `git-guard.ts` plugin. In auto mode Claude could otherwise push to the
 default branch without a prompt: the GitHub ruleset of `main` is the

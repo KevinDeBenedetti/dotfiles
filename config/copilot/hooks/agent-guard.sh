@@ -4,7 +4,8 @@
 # scripts/gen-guardrails.sh), plus the hand-written matches below:
 #   - git push to a shared branch, forced, of tags or
 #     deleting; a commit or push with --no-verify;
-#     any merge of a pull request (git-guard.sh) → deny
+#     any merge or approval of a pull request
+#     (git-guard.sh)                              → deny
 #   - gh repo delete, gh pr merge                 → deny
 #   - gh auth token / git credential              → deny (print stored tokens)
 #   - mutating kubectl verbs (kubectl is read-only) → deny
@@ -57,7 +58,8 @@ cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // .tool_input.cmd // em
 if [ -n "$cmd" ]; then
   # Hand-written: the git steps the agent takes itself (commit, push of its
   # own branch) and the ones it never takes (push to a shared branch, force,
-  # merge) are the shared guard's, git-guard.sh, linked next to this file.
+  # merge, approval) are the shared guard's, git-guard.sh, linked next to this
+  # file.
   # Missing, a git or gh command is refused: fail closed.
   git_guard="$(dirname "${BASH_SOURCE[0]}")/git-guard.sh"
   if [ -f "$git_guard" ]; then
