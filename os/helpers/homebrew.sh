@@ -30,9 +30,9 @@ run_homebrew_installer() {
 # Run the Homebrew installer as it was at a pinned commit, so the script that
 # runs here is one that was read first, not whatever HEAD holds on the day.
 # Only the installer is pinned: it then checks out Homebrew's latest release.
-# Renovate bumps the commit below to main's head (renovate.json), and the
-# renovate-sums workflow rewrites the SHA-256 (scripts/update-sums.sh). Read
-# the changes before merging: https://github.com/Homebrew/install/compare/<commit>...main
+# Renovate bumps the commit below to main's head (renovate.json); the SHA-256
+# is refreshed by hand on its pull request (scripts/update-sums.sh). Read the
+# changes before merging: https://github.com/Homebrew/install/compare/<commit>...main
 install_homebrew() {
   # renovate: datasource=git-refs depName=https://github.com/Homebrew/install currentValue=main
   local commit="e5b3c5834e3932c8aaa42deef4794076c9b0cbf0"

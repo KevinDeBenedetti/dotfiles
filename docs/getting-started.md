@@ -129,8 +129,7 @@ Renovate (`renovate.json`) bumps the pinned versions on Monday mornings:
 - the proto toolchain and the prek hooks;
 - the GitHub Actions `uses:` pins: the `KevinDeBenedetti/github-workflows`
   reusable workflows that `ci-cd.yml` calls, with no release age, and
-  `actions/checkout` and `actions/create-github-app-token` in `macos.yml` and
-  `renovate-sums.yml`;
+  `actions/checkout` in `macos.yml`;
 - the releases installed from a checksum-pinned download (helm, proto, k9s,
   Git Credential Manager);
 - the Kubernetes apt channel kubectl is installed from, moved to each new
@@ -145,22 +144,26 @@ proto, k9s, Git Credential Manager, the Homebrew installer) keep one pull
 request each, never automerged: it is not mergeable until its sums are
 refreshed (below).
 
-### Renovate sums
+### Pinned SHA-256 sums
 
 A version or commit bump alone makes the install refuse the new download: the
-SHA-256 pinned next to it no longer matches. On each Renovate pull request (a
-`renovate/` branch of this repository opened by `release-please-global[bot]`),
-the `Renovate sums` workflow (`.github/workflows/renovate-sums.yml`) runs
-`scripts/update-sums.sh`, which reads the sums from the release assets'
-digests (and from the Homebrew installer script itself), and pushes them as a
-`chore(deps)` commit. Run the script locally to check the pins:
+SHA-256 pinned next to it no longer matches. The sums are refreshed by hand on
+the pull request of each checksum-pinned tool, as its note says:
+`scripts/update-sums.sh` reads them from the release assets' digests (and from
+the Homebrew installer script itself) and rewrites the pins.
 
 ```sh
-scripts/update-sums.sh   # prints each sum it changed; nothing when all match
+gh pr checkout <number>   # Renovate's renovate/ branch
+scripts/update-sums.sh    # prints each sum it changed; nothing when all match
+git commit -am "chore(deps): update the pinned SHA-256 sums"
+git push
 ```
 
-The push uses a GitHub App, so that CI runs again on the new commit:
-`kevindebenedetti-sums`, with the **Contents: read and write** repository
-permission, installed on this repository. Its client ID is the
-`SUMS_APP_CLIENT_ID` repository variable and its private key the
-`SUMS_APP_PRIVATE_KEY` secret. The CI/CD `bot-check` job allows its bot.
+When the script prints nothing, the sums already match: there is nothing to
+commit. Otherwise commit them as a new commit, never amend Renovate's, then
+merge once the checks pass. Do not apply the rebase label afterwards: Renovate
+then regenerates its commit, even on a modified branch, and drops the sums.
+Renovate stops updating a branch someone else pushed to
+([Updating and rebasing branches](https://docs.renovatebot.com/updating-rebasing/)):
+a newer release of the same tool waits until this pull request is merged or
+closed.
