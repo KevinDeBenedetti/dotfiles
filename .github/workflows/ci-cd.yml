@@ -132,9 +132,7 @@ jobs:
       # of its releases (its propagate-release job), and the dependency
       # updates that renovate.json describes: Renovate runs as that same App,
       # from the shared workflow of KevinDeBenedetti/renovate-config.
-      # kevindebenedetti-sums[bot] pushes the SHA-256 sums onto those pull
-      # requests (renovate-sums.yml).
-      allowed-bots: '["github-actions[bot]", "release-please-global[bot]", "kevindebenedetti-sums[bot]"]'
+      allowed-bots: '["github-actions[bot]", "release-please-global[bot]"]'
 
   # ── Release (release-please) ───────────────────────────────────────────────
   # Config & manifest live in .github/release/. v0.1.0 has shipped, so the

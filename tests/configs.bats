@@ -866,10 +866,9 @@ profile_value() {
   assert_failure
   # The PR guard admits exactly the bots that open pull requests here:
   # github-actions[bot] (release PRs), release-please-global[bot] (the
-  # github-workflows bumps and Renovate's dependency updates, issue 217) and
-  # kevindebenedetti-sums[bot] (the sums on Renovate's pull requests, issue 161).
+  # github-workflows bumps and Renovate's dependency updates, issue 217).
   # Pinned so that widening the allowlist is a deliberate, reviewed change.
-  run grep -q "allowed-bots: '\[\"github-actions\[bot\]\", \"release-please-global\[bot\]\", \"kevindebenedetti-sums\[bot\]\"\]'" "$wf"
+  run grep -q "allowed-bots: '\[\"github-actions\[bot\]\", \"release-please-global\[bot\]\"\]'" "$wf"
   assert_success
   # The release-please PR guard, once in the gate job (issue 180).
   run grep -c "user.login == 'github-actions\[bot\]'" "$wf"
@@ -999,16 +998,20 @@ profile_value() {
   assert_output ""
 }
 
-@test "renovate keeps each checksum-pinned tool alone and never automerges it" {
+@test "renovate keeps each checksum-pinned tool alone, never automerges it and says to refresh its sums (issue 249)" {
   local cfg="$REPO_ROOT/renovate.json"
-  # The SHA-256 pinned release tools stay one pull request each, so the
-  # renovate-sums workflow reads each one's sums from its own release.
+  # The SHA-256 pinned release tools stay one pull request each, so
+  # scripts/update-sums.sh, run on its branch, reads the sums of one release.
   # An explicit null: without it they join the preset's weekly group. No
-  # automerge: the pull request is not mergeable until its sums are refreshed.
+  # automerge: the pull request is not mergeable until its sums are refreshed,
+  # by hand, as its note says: the script, then a new commit (never an amend).
   local pkg
   for pkg in helm/helm moonrepo/proto derailed/k9s git-ecosystem/git-credential-manager https://github.com/Homebrew/install; do
     run jq -c --arg p "$pkg" '[.packageRules[] | select((.matchPackageNames // []) | index($p)) | has("groupName"), .groupName, .automerge]' "$cfg"
     assert_output '[true,null,false]'
+    run jq -r --arg p "$pkg" '[.packageRules[] | select((.matchPackageNames // []) | index($p)) | .prBodyNotes // [] | .[]] | join("\n")' "$cfg"
+    assert_output --partial 'scripts/update-sums.sh'
+    assert_output --partial 'new commit'
   done
 }
 
@@ -2036,7 +2039,7 @@ todo_layout() {
   assert_failure
 }
 
-@test "renovate follows every pinned commit and the workflow rewrites the sums (issue 161)" {
+@test "renovate follows every pinned commit (issue 161)" {
   local cfg="$REPO_ROOT/renovate.json" f
   # Every `local commit=` pin carries a git-refs annotation the regex manager
   # matches (JS named groups, read with Python's syntax).
@@ -2060,26 +2063,6 @@ print "$pins $found\n";
     read -r pins found <<<"$output"
     [ "$pins" -gt 0 ] && [ "$pins" = "$found" ] || fail "$f: $found of $pins commit pins followed by Renovate"
   done
-  # The sums are no longer a manual step of the pull request.
-  run jq -e '[.packageRules[] | has("prBodyNotes")] | any' "$cfg"
-  assert_failure
-  # The workflow runs the script on Renovate's own pull requests only (the
-  # shared run of KevinDeBenedetti/renovate-config opens them as the release
-  # App, issue 217), and pushes with an app token (a GITHUB_TOKEN push does not
-  # re-run CI).
-  local wf="$REPO_ROOT/.github/workflows/renovate-sums.yml"
-  run grep -F "github.event.pull_request.user.login == 'release-please-global[bot]'" "$wf"
-  assert_success
-  run grep -F "startsWith(github.head_ref, 'renovate/')" "$wf"
-  assert_success
-  run grep -F "github.event.pull_request.head.repo.full_name == github.repository" "$wf"
-  assert_success
-  run grep -F "renovate[bot]" "$wf"
-  assert_failure
-  run grep -E "run: scripts/update-sums\.sh$" "$wf"
-  assert_success
-  run grep -E "uses: actions/create-github-app-token@[0-9a-f]{40} " "$wf"
-  assert_success
 }
 
 @test ".zshrc aliases sed to gsed only where gsed is installed (issue 162)" {

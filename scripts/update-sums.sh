@@ -3,8 +3,9 @@
 # update-sums.sh — rewrite the SHA-256 pinned next to each pinned release or
 # commit, from the version or commit pinned beside it. Renovate bumps the
 # version (renovate.json) but not the sums, and the install refuses a download
-# whose sum does not match: the renovate-sums workflow runs this script on
-# Renovate's pull requests and pushes the result.
+# whose sum does not match: run it on the branch of Renovate's pull request
+# and push the result as a new commit
+# (docs/getting-started.md#pinned-sha-256-sums).
 #
 # Usage: scripts/update-sums.sh
 #   Prints one line per sum it changed; exits non-zero, writing nothing for
