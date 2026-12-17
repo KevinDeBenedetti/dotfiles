@@ -131,9 +131,10 @@ fake_tool_tarball() {
 
 # --- install_deb_verified: verified download, then apt-get install as $SUDO ---
 
-# A fake `sudo` that logs what it runs and fakes apt-get (no real install).
+# A fake `sudo` that logs what it runs and fakes apt-get (no real install),
+# which apt_install runs as `env DEBIAN_FRONTEND=noninteractive apt-get …`.
 fake_sudo_with_apt() {
-  printf '#!/bin/sh\necho "$*" >> "%s/sudo.log"\n[ "$1" = apt-get ] && { for a; do :; done; cp "$a" "%s/installed.deb"; exit 0; }\nexec "$@"\n' \
+  printf '#!/bin/sh\necho "$*" >> "%s/sudo.log"\n[ "$1" = env ] && [ "$3" = apt-get ] && { for a; do :; done; cp "$a" "%s/installed.deb"; exit 0; }\nexec "$@"\n' \
     "$BATS_TEST_TMPDIR" "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/fake-sudo"
   chmod +x "$BATS_TEST_TMPDIR/fake-sudo"
   export SUDO="$BATS_TEST_TMPDIR/fake-sudo" TMPDIR="$BATS_TEST_TMPDIR"
@@ -145,7 +146,7 @@ fake_sudo_with_apt() {
   run install_deb_verified tool https://example.invalid/tool.deb "$PAYLOAD_SHA256"
   assert_success
   run cat "$BATS_TEST_TMPDIR/sudo.log"
-  assert_output --regexp '^apt-get install -y --no-install-recommends -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold /.*/tool\.deb$'
+  assert_output --regexp '^env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold /.*/tool\.deb$'
   run cat "$BATS_TEST_TMPDIR/installed.deb"
   assert_output "release payload"
   run find "$BATS_TEST_TMPDIR" -maxdepth 1 -name 'tool.*'

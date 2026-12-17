@@ -20,6 +20,15 @@ setup() {
   source "$REPO_ROOT/os/helpers/apt.sh"
 }
 
+# An apt-get that does nothing, as a file on PATH: through a non-empty $SUDO,
+# apt_install runs `env DEBIAN_FRONTEND=… apt-get`, and env sees no function.
+stub_apt_get_on_path() {
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  printf '#!/bin/sh\n' > "$BATS_TEST_TMPDIR/bin/apt-get"
+  chmod +x "$BATS_TEST_TMPDIR/bin/apt-get"
+  PATH="$BATS_TEST_TMPDIR/bin:$PATH"
+}
+
 # --- Script existence & syntax ---
 
 @test "setup-security.sh exists" {
@@ -354,7 +363,8 @@ net.ipv6.conf.default.accept_ra = 0"
     [ "${a[0]}" = sed ] && command -v gsed >/dev/null && a[0]=gsed
     "${a[@]}"
   }
-  apt-get() { :; }; update-grub() { :; }; systemctl() { :; }; aa-status() { :; }
+  stub_apt_get_on_path
+  update-grub() { :; }; systemctl() { :; }; aa-status() { :; }
   aa-enforce() { echo "aa-enforce $*" >> "$BATS_TEST_TMPDIR/calls"; }
   # AppArmor is off on this host: the boot options are what turns it on.
   apparmor_active() { return 1; }
@@ -376,7 +386,8 @@ net.ipv6.conf.default.accept_ra = 0"
     for x in "$@"; do a+=("${x//\/etc\//$ROOT/etc/}"); done
     "${a[@]}"
   }
-  apt-get() { :; }; systemctl() { :; }; aa-status() { :; }
+  stub_apt_get_on_path
+  systemctl() { :; }; aa-status() { :; }
   update-grub() { echo "update-grub" >> "$BATS_TEST_TMPDIR/calls"; }
   apparmor_active() { return 0; }
   SUDO=in_root
