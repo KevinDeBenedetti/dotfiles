@@ -39,10 +39,10 @@ install_proto() {
     return 1
   fi
   case "$target" in
-    x86_64-unknown-linux-gnu) sha256="44c80d7c3492a3c8c34af359470faf4e35a69fc8c8ba49190fd1c5f9e60c876c" ;;
-    aarch64-unknown-linux-gnu) sha256="9583a4a4b7674428d29ea424eb92a2b2bcea78d2d1a3139994a6a9d21cd3ddab" ;;
-    aarch64-apple-darwin) sha256="05f6fbeb1064a7181adfa9c4a331e290f6e1d89cb2f5dcfce542b33cd4b7b220" ;;
-    x86_64-apple-darwin) sha256="af901e2198825507811ca354dea43c256049e44b5389c67eee8e20da294db442" ;;
+    x86_64-unknown-linux-gnu) sha256="b0870c9ee2c896b292d58c41a9e0711950f4bf6d7e295b3ad2057862d9aef100" ;;
+    aarch64-unknown-linux-gnu) sha256="6ce72991b58aa0c813afb24c56b05e52f63a3f27b9eec056431d5d3b27e5e662" ;;
+    aarch64-apple-darwin) sha256="ac48f3342dcbc509baae3eefdc1c6f7fbf94f0b8dd898685fbbb89497e3a62cb" ;;
+    x86_64-apple-darwin) sha256="4060aa007a33afa6c880ca16a535f635e9e0ed20a6fff33de47b048820f74205" ;;
     *)
       printf '%b' "${red}[error]${no_color} No pinned proto checksum for $target — proto not installed.\n"
       return 1 ;;
