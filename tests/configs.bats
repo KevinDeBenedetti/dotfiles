@@ -452,6 +452,12 @@ profile_value() {
   # Allow rules state the permission, not why the owner wants it.
   run jq -r '.autoMode.allow[] | select(test("rules require|on every run"))' "$s"
   assert_output ""
+  # The allow rules keep their limits: another author's issue text, a fork's
+  # upstream and a pre-existing branch stay with the built-in rules.
+  run jq -e '[.autoMode.allow[] | select(contains("the owner or the session wrote")) | select(contains("judged as the operation it triggers"))] | length == 1' "$s"
+  assert_success
+  run jq -e '[.autoMode.allow[] | select(contains("base repository is not origin")) | select(contains("Renaming any other branch"))] | length == 1' "$s"
+  assert_success
 }
 
 @test "claude auto mode blocks a push to a shared branch despite the built-in push exception" {
@@ -463,11 +469,30 @@ profile_value() {
   assert_success
   # Each name stands alone: "dev" inside "develop" or "HEAD" inside "HEAD:main"
   # does not count.
-  for b in main master dev develop HEAD @ "bare git push"; do
+  # The other pushes git-guard.sh refuses, and a default branch named otherwise.
+  for b in main master dev develop HEAD @ "bare git push" --all --branches --mirror --tags --follow-tags --delete "default branch"; do
     run jq -e --arg b "$b" '[.autoMode.soft_deny[] | select(test("push"; "i")) | select(test("(^|[ (,])" + $b + "([ ),.]|$)"))] | length == 1' "$s"
     assert_success
   done
   run jq -e '[.autoMode.soft_deny[] | select(contains("Git Push Destination"))] | length == 1' "$s"
+  assert_success
+}
+
+@test "claude auto mode blocks a registry publish the user did not ask for" {
+  local s="$CONFIG_DIR/claude/settings.json" c
+  for c in "npm publish" "docker push" "cargo publish"; do
+    run jq -e --arg c "$c" '[.autoMode.soft_deny[] | select(contains($c))] | length == 1' "$s"
+    assert_success
+  done
+}
+
+@test "claude auto mode describes the infrastructure generically and its hooks as a backstop" {
+  local s="$CONFIG_DIR/claude/settings.json"
+  # The repository is public: the infrastructure entry stays generic, and the
+  # hooks it names are a backstop the classifier does not lean on.
+  run jq -e '[.autoMode.environment[] | select(test("kube context"; "i")) | select(contains("~/dev/infra"))] | length == 1' "$s"
+  assert_success
+  run jq -e '[.autoMode.environment[] | select(test("backstop"; "i"))] | length == 1' "$s"
   assert_success
 }
 
