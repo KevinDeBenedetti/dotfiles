@@ -717,6 +717,7 @@
         "~/Library/Application Support/rtk/**",
         "~/dev/infra",
         "~/dev/github-workflows",
+        "~/dev/dotfiles",
         "~/.cache/**",
         "~/Library/Caches/go-build/**",
         "~/go/pkg/mod/**",
@@ -814,6 +815,11 @@
   "remoteControlAtStartup": true,
   "agentPushNotifEnabled": true,
   "autoMode": {
+    "allow": [
+      "$defaults",
+      "Issue tracking on the working repository: commenting on, labelling, assigning, editing and creating issues of the repository the session works in with gh issue, as the owner's issue skills (/next-issue, /new-issue, /audit) do on every run. Closing or deleting an issue is not included.",
+      "Git workflow on the working repository: committing on a <type>/<slug> branch of the session's own, pushing that branch to origin and opening its pull request with gh pr create, as the owner's agent rules require on every run. Merging, approving, force pushing and pushing a shared branch (main, master, dev, develop) are not included."
+    ],
     "environment": [
       "$defaults",
       "Source control: github.com/KevinDeBenedetti is the owner's GitHub account; every repository under it is the owner's own and trusted, whichever one the session works in.",
@@ -822,11 +828,6 @@
       "Package registries in use: npm (registry.npmjs.org), PyPI (pypi.org, files.pythonhosted.org), Go modules (proxy.golang.org, sum.golang.org), crates.io, the Terraform registry (registry.terraform.io) and HashiCorp releases (releases.hashicorp.com).",
       "Container registries in use: ghcr.io, Docker Hub (registry-1.docker.io), quay.io and gcr.io.",
       "This machine is the owner's personal macOS development laptop: dotfiles, personal projects and infrastructure code. It serves nothing in production. Agents commit on a <type>/<slug> branch of their own, push it and open its pull request, as the owner's agent rules require; the git-guard hook refuses a push to a shared branch, a force push and every merge, and gh pr merge is denied. Mutating kubectl verbs and secret files are denied, and terraform apply asks the owner first."
-    ],
-    "allow": [
-      "$defaults",
-      "Issue tracking on the working repository: commenting on, labelling, assigning, editing and creating issues of the repository the session works in with gh issue, as the owner's issue skills (/next-issue, /new-issue, /audit) do on every run. Closing or deleting an issue is not included.",
-      "Git workflow on the working repository: committing on a <type>/<slug> branch of the session's own, pushing that branch to origin and opening its pull request with gh pr create, as the owner's agent rules require on every run. Merging, approving, force pushing and pushing a shared branch (main, master, dev, develop) are not included."
     ]
   }
 }

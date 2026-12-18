@@ -633,6 +633,16 @@ profile_value() {
   done
 }
 
+@test "sandbox lets a session write the owner's checkouts outside its working directory" {
+  # A session dispatched from another directory gets only that one writable:
+  # without these entries it cannot commit to the dotfiles checkout (issue 297).
+  local d
+  for d in '~/dev/dotfiles' '~/dev/infra' '~/dev/github-workflows'; do
+    run jq -e --arg r "$d" '.sandbox.filesystem.allowWrite | index($r)' "$CONFIG_DIR/claude/settings.json"
+    assert_success
+  done
+}
+
 @test "mattpocock-skills comes from the official marketplace, not a re-declared one" {
   run jq -r '.enabledPlugins["mattpocock-skills@claude-plugins-official"]' "$CONFIG_DIR/claude/settings.json"
   assert_output "true"

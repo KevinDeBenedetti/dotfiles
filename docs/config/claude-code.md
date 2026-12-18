@@ -211,6 +211,11 @@ plus a `network.allowedDomains` allowlist (see precedence below). Tool caches
 normal caches instead of Claude redirecting them through `PATH=` /
 `*_CACHE=` prefixes, which no allow rule can match.
 
+The owner's checkouts `~/dev/dotfiles`, `~/dev/infra` and
+`~/dev/github-workflows` are writable too: a session dispatched from another
+directory gets only that directory writable, and could not commit to them
+otherwise (`tests/configs.bats` checks the three entries).
+
 The allowlist holds GitHub, the container registries, the Terraform registry
 and HashiCorp releases, and the package registries an install needs:
 
