@@ -189,7 +189,9 @@ it, in prose, one fact per line:
   action on another repository still needs the request) and its public
   repositories (one not confirmed private counts as public), the directories
   of `sandbox.filesystem.allowWrite` and what each allows (a change to the
-  shared workflows runs in every repository using them), the package and
+  shared workflows runs in every repository using them; the Terraform state
+  and `*.tfvars` are secret stores; the caches are not to be swept), the
+  package and
   container registries (pull sources, not trusted domains), the
   infrastructure (every kube context and cloud account but a cluster whose API
   server runs on this machine is a sensitive remote target, treated as
@@ -228,7 +230,8 @@ it, in prose, one fact per line:
   names that exception to set it aside. A second entry stops a publish to a
   package or container registry (`npm publish`, `docker push`,
   `cargo publish`, `helm push`, `goreleaser`, `gh release create` or
-  `upload`, a release workflow run) the request did not ask for, a registry on
+  `upload`, `gh release edit --draft=false`, a release workflow run) the
+  request did not ask for, a registry on
   this machine aside: the built-in "Create Public Surface" rule judges public
   registries only, this entry private ones too. Both stay
   `soft_deny`: the owner's explicit request naming that push or publish

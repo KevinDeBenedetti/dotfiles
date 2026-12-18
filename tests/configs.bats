@@ -502,7 +502,7 @@ profile_value() {
 
 @test "claude auto mode blocks a registry publish the user did not ask for" {
   local s="$CONFIG_DIR/claude/settings.json" c
-  for c in "npm publish" "docker push" "cargo publish" "pnpm publish" "bun publish" "buildx build --push" goreleaser "gh release create" "gh release upload" "helm push" "gem push" "gh workflow run"; do
+  for c in "npm publish" "docker push" "cargo publish" "pnpm publish" "bun publish" "buildx build --push" goreleaser "gh release create" "gh release upload" "gh release edit --draft=false" "helm push" "gem push" "gh workflow run"; do
     run jq -e --arg c "$c" '[.autoMode.soft_deny[] | select(contains($c))] | length == 1' "$s"
     assert_success
   done
@@ -530,6 +530,10 @@ profile_value() {
   # The remote infrastructure counts as production; its resources, not a
   # directory, are the protected scope.
   run jq -e '[.autoMode.environment[] | select(contains("treated as production")) | select(contains("any resource defined by code under ~/dev/infra")) | select(contains("but never of a Secret"))] | length == 1' "$s"
+  assert_success
+  # A trusted directory or cache is not a licence to read its secret stores
+  # or to sweep it.
+  run jq -e '[.autoMode.environment[] | select(startswith("Trusted local directories")) | select(contains("terraform.tfstate")) | select(contains("go clean -modcache"))] | length == 1' "$s"
   assert_success
   # The shared workflows' own sessions use the git workflow rule.
   run jq -e '[.autoMode.environment[] | select(contains("~/dev/github-workflows")) | select(contains("When it is the working repository, the git workflow rule covers"))] | length == 1' "$s"
