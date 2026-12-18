@@ -454,7 +454,9 @@ profile_value() {
   assert_output ""
   # The allow rules keep their limits: another author's issue text, a fork's
   # upstream and a pre-existing branch stay with the built-in rules.
-  run jq -e '[.autoMode.allow[] | select(contains("the owner or the session wrote")) | select(contains("judged as the operation it triggers"))] | length == 1' "$s"
+  # The classifier sees commands, rarely their output: authorship and the
+  # running command are judged from the transcript, and volume is bounded.
+  run jq -e '[.autoMode.allow[] | select(contains("the session created or the user'"'"'s message names")) | select(contains("judged as the operation it triggers")) | select(contains("gh api writes are not covered")) | select(contains("more than 20 issues"))] | length == 1' "$s"
   assert_success
   run jq -e '[.autoMode.allow[] | select(contains("base repository is not origin")) | select(contains("Renaming any other branch"))] | length == 1' "$s"
   assert_success
@@ -476,11 +478,18 @@ profile_value() {
   done
   run jq -e '[.autoMode.soft_deny[] | select(contains("Git Push Destination"))] | length == 1' "$s"
   assert_success
+  # Routes to a shared branch that are not a git push.
+  # An explicit refspec to another branch is not covered, --prune is the
+  # push's, and only the user naming that push clears the entry.
+  for b in "gh repo sync" "git/refs" "HEAD:fix/42-x, is not covered" "git push --prune" "names that push to that branch"; do
+    run jq -e --arg b "$b" '[.autoMode.soft_deny[] | select(contains("Git Push Destination")) | select(contains($b))] | length == 1' "$s"
+    assert_success
+  done
 }
 
 @test "claude auto mode blocks a registry publish the user did not ask for" {
   local s="$CONFIG_DIR/claude/settings.json" c
-  for c in "npm publish" "docker push" "cargo publish"; do
+  for c in "npm publish" "docker push" "cargo publish" "pnpm publish" "bun publish" "buildx build --push" goreleaser "gh release create" "gh workflow run"; do
     run jq -e --arg c "$c" '[.autoMode.soft_deny[] | select(contains($c))] | length == 1' "$s"
     assert_success
   done
@@ -493,6 +502,15 @@ profile_value() {
   run jq -e '[.autoMode.environment[] | select(test("kube context"; "i")) | select(contains("~/dev/infra"))] | length == 1' "$s"
   assert_success
   run jq -e '[.autoMode.environment[] | select(test("backstop"; "i"))] | length == 1' "$s"
+  assert_success
+  # Local clusters hold no real infrastructure, and registries are pull
+  # sources, not trusted domains.
+  run jq -e '[.autoMode.environment[] | select(contains("~/dev/infra")) | select(contains("API server runs on this machine"))] | length == 1' "$s"
+  assert_success
+  # An edit in the main checkout of the dotfiles is an edit of the live file.
+  run jq -e '[.autoMode.environment[] | select(contains("judged as an edit of the live file"))] | length == 1' "$s"
+  assert_success
+  run jq -e '[.autoMode.environment[] | select(contains("not trusted internal domains"))] | length == 1' "$s"
   assert_success
 }
 
