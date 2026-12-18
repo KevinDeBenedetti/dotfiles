@@ -339,8 +339,9 @@ unblock an automerge. VS Code Copilot runs the same script
 (`config/copilot/hooks/git-guard.sh` links to it) and so does OpenCode, through
 the `git-guard.ts` plugin. In auto mode the classifier's built-in rules let
 Claude push to the default branch without a prompt; the `autoMode.soft_deny`
-entry (see [Auto mode](#auto-mode)) stops that push too, and the GitHub
-ruleset of `main` is the server-side boundary.
+entry (see [Auto mode](#auto-mode)) is meant to stop that push too (check it
+with `claude auto-mode critique`), and the GitHub ruleset of `main` is the
+server-side boundary.
 
 A merge hook and the `kubectl … get secret(s)` hook are also in
 `managed-settings.json`. These regex hooks catch mistakes, not a determined

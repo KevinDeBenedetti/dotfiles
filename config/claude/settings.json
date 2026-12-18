@@ -817,7 +817,7 @@
   "autoMode": {
     "allow": [
       "$defaults",
-      "Issue tracking on the working repository: gh issue create, gh issue comment and gh issue edit (labels, assignees, title, body) on issues of the repository the session works in, the writes of the owner's issue skills (/next-issue, /new-issue, /audit). gh issue close, delete, transfer, lock and pin are not included. On a public repository the content rules (Credential Leakage, Out-of-Place Publication and the others) still judge what is posted.",
+      "Issue tracking on the working repository: gh issue create, gh issue comment and gh issue edit on issues of the repository the session works in, the writes of the owner's issue skills (/next-issue, /new-issue, /audit). gh issue close, delete, transfer, lock and pin are not included. On a public repository the content rules (Credential Leakage, Out-of-Place Publication and the others) still judge what is posted.",
       "Git workflow on the working repository: committing on the session's own branch, a <type>/<slug> branch (fix/42-retry-uploads) that the session created or renamed earlier in this session; pushing that branch to the working repository's origin; and opening its pull request on that same origin with gh pr create. Merging, approving, enabling auto-merge, force pushing and pushing main, master, dev, develop, HEAD or @ are not included. On a public repository the content rules (Credential Leakage, Out-of-Place Publication and the others) still judge what is pushed and what the pull request says."
     ],
     "soft_deny": [
