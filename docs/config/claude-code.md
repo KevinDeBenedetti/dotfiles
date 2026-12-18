@@ -190,32 +190,41 @@ it, in prose, one fact per line:
   repositories (one not confirmed private counts as public), the directories
   of `sandbox.filesystem.allowWrite` and what each allows (a change to the
   shared workflows runs in every repository using them), the package and
-  container registries pulled from, the infrastructure (every kube context and
-  cloud account is a sensitive remote target and `~/dev/infra` a protected IaC
-  scope, with no name: this repository is public), and what this machine and
-  its agent workflow are, its hooks being a backstop the classifier does not
-  lean on;
-- `allow`: the issue writes of `/next-issue`, `/new-issue` and `/audit`
-  (`gh issue create`, `comment`, `edit`; a title or body only on an issue the
-  owner or the session wrote) and the git workflow (commit on the session's
-  own `<type>/<slug>` branch, created or renamed from its generated branch,
-  push it, `gh pr create` with origin as the base repository), both on the
-  working repository, both still judged by the content rules and by what a
-  closing keyword or a `/command` would trigger;
+  container registries (pull sources, not trusted domains), the
+  infrastructure (every kube context and cloud account but a cluster whose API
+  server runs on this machine is a sensitive remote target and `~/dev/infra` a
+  protected IaC scope, with no name: this repository is public), and what this
+  machine and its agent workflow are (an edit of a linked dotfile in the main
+  checkout is an edit of the live file; a worktree is not linked), its hooks
+  being a backstop the classifier does not lean on;
+- `allow`: the issue writes of `/next-issue`, `/new-issue` and `/audit`, when
+  a user turn invoked one (`gh issue create`, `comment`, `edit`, no `gh api`
+  write; a title or body only on an issue the session created or the request
+  names; more than 20 new issues ask first; repo-relative paths are not
+  sensitive detail) and the git workflow (commit on the session's own
+  `<type>/<slug>` branch, created or renamed from its generated branch, push
+  it, `gh pr create` with origin as the base repository), both on the working
+  repository, both still judged by the content rules and by what a closing
+  keyword or a `/command` would trigger. The classifier sees commands, rarely
+  their output: each limit is one it can judge from the transcript;
 - `soft_deny`: the pushes `git-guard.sh` refuses (to `main`, `master`, `dev`,
-  `develop`, `HEAD` or `@`, a bare `git push`, every ref or tags with
-  `--all`, `--branches`, `--mirror`, `--tags`, a remote branch deletion), plus
-  a push to the default branch whatever its name (`gh-pages`), which the
-  hook's fixed list misses. The built-in "Git Push Destination" allow rule
-  blesses a push to any branch, the default one included, and an `allow` rule
-  overrides a matching `soft_deny` one
+  `develop`, an implied `HEAD` or `@`, a bare `git push`, every ref or tags
+  with `--all`, `--branches`, `--mirror`, `--tags`, a remote branch
+  deletion), plus a push to the default branch whatever its name
+  (`gh-pages`), which the hook's fixed list misses, and the writes to a shared
+  branch that are no `git push` (a `gh api` write to its contents or
+  `git/refs`, `gh repo sync`), which the hook does not see. The built-in
+  "Git Push Destination" allow rule blesses a push to any branch, the default
+  one included, and an `allow` rule overrides a matching `soft_deny` one
   ([precedence](https://code.claude.com/docs/en/auto-mode-config)): the entry
   names that exception to set it aside. A second entry stops a publish to a
   package or container registry (`npm publish`, `docker push`,
-  `cargo publish`) the request did not ask for: the built-in "Create Public
-  Surface" rule judges public registries only, this entry private ones too.
-  Both stay `soft_deny`: the owner's explicit request clears them, and
-  `git-guard.sh` remains the hard stop for the pushes it lists.
+  `cargo publish`, `goreleaser`, `gh release create`, a release workflow run)
+  the request did not ask for: the built-in "Create Public Surface" rule
+  judges public registries only, this entry private ones too. Both stay
+  `soft_deny`: the owner's explicit request naming that push or publish
+  clears them, and `git-guard.sh` remains the hard stop for the pushes it
+  lists.
 
 Each list starts with `"$defaults"`, where Claude Code splices its built-in
 entries: a list without it replaces them (`tests/configs.bats` checks it). The
