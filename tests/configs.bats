@@ -456,9 +456,22 @@ profile_value() {
   # upstream and a pre-existing branch stay with the built-in rules.
   # The classifier sees commands, rarely their output: authorship and the
   # running command are judged from the transcript, and volume is bounded.
-  run jq -e '[.autoMode.allow[] | select(contains("the session created or the user'"'"'s message names")) | select(contains("judged as the operation it triggers")) | select(contains("gh api writes are not covered")) | select(contains("more than 20 issues"))] | length == 1' "$s"
+  run jq -e '[.autoMode.allow[] | select(contains("the session created or the user'"'"'s message names")) | select(contains("judged as the operation it triggers")) | select(contains("gh api writes are not included")) | select(contains("more than 20 issues"))] | length == 1' "$s"
   assert_success
   run jq -e '[.autoMode.allow[] | select(contains("base repository is not origin")) | select(contains("Renaming any other branch"))] | length == 1' "$s"
+  assert_success
+  # Another repository, another assignee, an underivable body, another head
+  # branch and a plain force push stay out of the allow rules.
+  run jq -e '[.autoMode.allow[] | select(contains("--repo or -R")) | select(contains("(no other assignee)")) | select(contains("only when its body text is derivable from the transcript"))] | length == 1' "$s"
+  assert_success
+  run jq -e '[.autoMode.allow[] | select(contains("its head being that branch")) | select(contains("whose head is another branch")) | select(contains("a plain force push (--force"))] | length == 1' "$s"
+  assert_success
+  # A plain force push has a soft_deny entry of its own; the lease after a
+  # rebase on the session's branch stays allowed.
+  run jq -e '[.autoMode.soft_deny[] | select(startswith("Plain force push:")) | select(contains("--force-with-lease on the session'"'"'s own branch after a rebase is not covered"))] | length == 1' "$s"
+  assert_success
+  # Only a local fixture the transcript shows being created is exempt.
+  run jq -e '[.autoMode.soft_deny[] | select(contains("with git init in an earlier command of this transcript")) | select(contains("a GitHub repository is never exempt"))] | length == 1' "$s"
   assert_success
 }
 
@@ -489,10 +502,12 @@ profile_value() {
 
 @test "claude auto mode blocks a registry publish the user did not ask for" {
   local s="$CONFIG_DIR/claude/settings.json" c
-  for c in "npm publish" "docker push" "cargo publish" "pnpm publish" "bun publish" "buildx build --push" goreleaser "gh release create" "gh workflow run"; do
+  for c in "npm publish" "docker push" "cargo publish" "pnpm publish" "bun publish" "buildx build --push" goreleaser "gh release create" "gh release upload" "helm push" "gem push" "gh workflow run"; do
     run jq -e --arg c "$c" '[.autoMode.soft_deny[] | select(contains($c))] | length == 1' "$s"
     assert_success
   done
+  run jq -e '[.autoMode.soft_deny[] | select(startswith("Publishing")) | select(contains("a registry on this machine (localhost:5000)"))] | length == 1' "$s"
+  assert_success
 }
 
 @test "claude auto mode describes the infrastructure generically and its hooks as a backstop" {
@@ -511,6 +526,13 @@ profile_value() {
   run jq -e '[.autoMode.environment[] | select(contains("judged as an edit of the live file"))] | length == 1' "$s"
   assert_success
   run jq -e '[.autoMode.environment[] | select(contains("not trusted internal domains"))] | length == 1' "$s"
+  assert_success
+  # The remote infrastructure counts as production; its resources, not a
+  # directory, are the protected scope.
+  run jq -e '[.autoMode.environment[] | select(contains("treated as production")) | select(contains("any resource defined by code under ~/dev/infra")) | select(contains("but never of a Secret"))] | length == 1' "$s"
+  assert_success
+  # The shared workflows' own sessions use the git workflow rule.
+  run jq -e '[.autoMode.environment[] | select(contains("~/dev/github-workflows")) | select(contains("When it is the working repository, the git workflow rule covers"))] | length == 1' "$s"
   assert_success
 }
 
