@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.25.3](https://github.com/KevinDeBenedetti/dotfiles/compare/v0.25.2...v0.25.3) (2026-12-18)
+
+
+### Bug Fixes
+
+* **claude:** let sandboxed sessions write the dotfiles checkout ([e6a316e](https://github.com/KevinDeBenedetti/dotfiles/commit/e6a316efe2b2a4bdff67db1f2a84a3cb59f176ff)), closes [#297](https://github.com/KevinDeBenedetti/dotfiles/issues/297)
+* **settings:** close the gaps of the fourth auto mode critique ([604e18a](https://github.com/KevinDeBenedetti/dotfiles/commit/604e18a4abba04fa2167682489b28248b188a6b3)), closes [#328](https://github.com/KevinDeBenedetti/dotfiles/issues/328)
+* **settings:** close the gaps of the second auto mode critique ([c273c67](https://github.com/KevinDeBenedetti/dotfiles/commit/c273c67f4048de41e8101040f16f0f7cda161b3f)), closes [#324](https://github.com/KevinDeBenedetti/dotfiles/issues/324)
+* **settings:** close the gaps of the third auto mode critique ([86b46c1](https://github.com/KevinDeBenedetti/dotfiles/commit/86b46c1f52d1645a0b64bcdbc343834ccae2c7fd)), closes [#326](https://github.com/KevinDeBenedetti/dotfiles/issues/326)
+* **settings:** let the issue rule cover every gh issue edit of the skills ([0364b08](https://github.com/KevinDeBenedetti/dotfiles/commit/0364b080bf63a9fc617749ef20fd3eb964a6ed9b)), closes [#318](https://github.com/KevinDeBenedetti/dotfiles/issues/318)
+* **settings:** stop auto mode from pushing a shared branch ([8a01b42](https://github.com/KevinDeBenedetti/dotfiles/commit/8a01b425855d07a26feb29c4a265f9d441600fba)), closes [#318](https://github.com/KevinDeBenedetti/dotfiles/issues/318)
+
 ## [0.25.2](https://github.com/KevinDeBenedetti/dotfiles/compare/v0.25.1...v0.25.2) (2026-12-17)
 
 
