@@ -185,10 +185,23 @@ sandbox lets agents write and the registries in use look external to it, and
 it blocks actions on them. The `autoMode` block describes that environment to
 it, in prose, one fact per line:
 
-- `environment`: the owner's GitHub account and its public repositories, the
-  directories of `sandbox.filesystem.allowWrite`, the package and container
-  registries, and what this machine is used for;
-- `allow`: the issue writes of the issue skills on the working repository.
+- `environment`: the owner's GitHub account (trusted, yet not in scope: an
+  action on another repository still needs the request) and its public
+  repositories, the directories of `sandbox.filesystem.allowWrite` and what
+  each allows, the package and container registries (pulled from, never
+  pushed to), the infrastructure code (its `terraform` and `kubectl` actions
+  are remote), and what this machine and its agent workflow are;
+- `allow`: the issue writes of the issue skills (`gh issue create`, `comment`,
+  `edit`) and the git workflow (commit on the session's own `<type>/<slug>`
+  branch, push it, `gh pr create` on the working repository's origin), both on
+  the working repository, both still judged by the content rules;
+- `soft_deny`: a push to `main`, `master`, `dev`, `develop`, `HEAD` or `@`,
+  or a bare `git push` that names no branch: the pushes `git-guard.sh`
+  refuses. The built-in "Git Push Destination" allow rule blesses a push to
+  any branch, the default one included, and an `allow` rule overrides a
+  matching `soft_deny` one
+  ([precedence](https://code.claude.com/docs/en/auto-mode-config)): the entry
+  names that exception to set it aside.
 
 Each list starts with `"$defaults"`, where Claude Code splices its built-in
 entries: a list without it replaces them (`tests/configs.bats` checks it). The
@@ -324,9 +337,10 @@ credentials: GitHub stops it
 approving your own pull requests, not a Renovate one, whose approval can
 unblock an automerge. VS Code Copilot runs the same script
 (`config/copilot/hooks/git-guard.sh` links to it) and so does OpenCode, through
-the `git-guard.ts` plugin. In auto mode Claude could otherwise push to the
-default branch without a prompt: the GitHub ruleset of `main` is the
-server-side boundary.
+the `git-guard.ts` plugin. In auto mode the classifier's built-in rules let
+Claude push to the default branch without a prompt; the `autoMode.soft_deny`
+entry (see [Auto mode](#auto-mode)) stops that push too, and the GitHub
+ruleset of `main` is the server-side boundary.
 
 A merge hook and the `kubectl … get secret(s)` hook are also in
 `managed-settings.json`. These regex hooks catch mistakes, not a determined

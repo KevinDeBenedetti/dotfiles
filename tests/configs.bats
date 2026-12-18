@@ -449,6 +449,26 @@ profile_value() {
   # A list without "$defaults" replaces the built-in rules instead of adding to them.
   run jq -r '.autoMode | to_entries[] | select(.value | type == "array") | select(.value[0] != "$defaults") | .key' "$s"
   assert_output ""
+  # Allow rules state the permission, not why the owner wants it.
+  run jq -r '.autoMode.allow[] | select(test("rules require|on every run"))' "$s"
+  assert_output ""
+}
+
+@test "claude auto mode blocks a push to a shared branch despite the built-in push exception" {
+  local s="$CONFIG_DIR/claude/settings.json" b
+  # The built-in "Git Push Destination" allow rule blesses a push to any
+  # branch, the default one included: only a soft_deny entry that names the
+  # shared branches (the ones git-guard.sh refuses) makes the classifier stop it.
+  run jq -e '.autoMode.soft_deny | length > 1' "$s"
+  assert_success
+  # Each name stands alone: "dev" inside "develop" or "HEAD" inside "HEAD:main"
+  # does not count.
+  for b in main master dev develop HEAD @ "bare git push"; do
+    run jq -e --arg b "$b" '[.autoMode.soft_deny[] | select(test("push"; "i")) | select(test("(^|[ (,])" + $b + "([ ),.]|$)"))] | length == 1' "$s"
+    assert_success
+  done
+  run jq -e '[.autoMode.soft_deny[] | select(contains("Git Push Destination"))] | length == 1' "$s"
+  assert_success
 }
 
 @test "claude sandbox lets agents reach the Docker daemon only to run and observe a dev stack" {
