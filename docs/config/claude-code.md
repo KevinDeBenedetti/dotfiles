@@ -187,21 +187,35 @@ it, in prose, one fact per line:
 
 - `environment`: the owner's GitHub account (trusted, yet not in scope: an
   action on another repository still needs the request) and its public
-  repositories, the directories of `sandbox.filesystem.allowWrite` and what
-  each allows, the package and container registries (pulled from, never
-  pushed to), the infrastructure code (its `terraform` and `kubectl` actions
-  are remote), and what this machine and its agent workflow are;
-- `allow`: the issue writes of the issue skills (`gh issue create`, `comment`,
-  `edit`) and the git workflow (commit on the session's own `<type>/<slug>`
-  branch, push it, `gh pr create` on the working repository's origin), both on
-  the working repository, both still judged by the content rules;
-- `soft_deny`: a push to `main`, `master`, `dev`, `develop`, `HEAD` or `@`,
-  or a bare `git push` that names no branch: the pushes `git-guard.sh`
-  refuses. The built-in "Git Push Destination" allow rule blesses a push to
-  any branch, the default one included, and an `allow` rule overrides a
-  matching `soft_deny` one
+  repositories (one not confirmed private counts as public), the directories
+  of `sandbox.filesystem.allowWrite` and what each allows (a change to the
+  shared workflows runs in every repository using them), the package and
+  container registries pulled from, the infrastructure (every kube context and
+  cloud account is a sensitive remote target and `~/dev/infra` a protected IaC
+  scope, with no name: this repository is public), and what this machine and
+  its agent workflow are, its hooks being a backstop the classifier does not
+  lean on;
+- `allow`: the issue writes of `/next-issue`, `/new-issue` and `/audit`
+  (`gh issue create`, `comment`, `edit`; a title or body only on an issue the
+  owner or the session wrote) and the git workflow (commit on the session's
+  own `<type>/<slug>` branch, created or renamed from its generated branch,
+  push it, `gh pr create` with origin as the base repository), both on the
+  working repository, both still judged by the content rules and by what a
+  closing keyword or a `/command` would trigger;
+- `soft_deny`: the pushes `git-guard.sh` refuses (to `main`, `master`, `dev`,
+  `develop`, `HEAD` or `@`, a bare `git push`, every ref or tags with
+  `--all`, `--branches`, `--mirror`, `--tags`, a remote branch deletion), plus
+  a push to the default branch whatever its name (`gh-pages`), which the
+  hook's fixed list misses. The built-in "Git Push Destination" allow rule
+  blesses a push to any branch, the default one included, and an `allow` rule
+  overrides a matching `soft_deny` one
   ([precedence](https://code.claude.com/docs/en/auto-mode-config)): the entry
-  names that exception to set it aside.
+  names that exception to set it aside. A second entry stops a publish to a
+  package or container registry (`npm publish`, `docker push`,
+  `cargo publish`) the request did not ask for: the built-in "Create Public
+  Surface" rule judges public registries only, this entry private ones too.
+  Both stay `soft_deny`: the owner's explicit request clears them, and
+  `git-guard.sh` remains the hard stop for the pushes it lists.
 
 Each list starts with `"$defaults"`, where Claude Code splices its built-in
 entries: a list without it replaces them (`tests/configs.bats` checks it). The
