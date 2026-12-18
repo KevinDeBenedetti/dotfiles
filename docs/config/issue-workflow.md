@@ -143,8 +143,9 @@ number. For each issue, the agent:
    `diff-reviewer`) and fixes what the review finds, then a real test: the
    command that exercises the change the way its user would, run by the agent
    when it can, otherwise handed to you as a "Try it" line;
-4. comments on the issue what changed and how it was verified, and removes
-   `ready-for-agent`;
+4. comments on the issue what changed and how it was verified, and swaps
+   `ready-for-agent` for `done`, which moves its card to the board's `Done`
+   column;
 5. gives you its review brief (below), then commits on a branch of its own,
    named after the issue (it branches first off `main`, `dev`, …), with a
    message ending in `Fixes #<number>`, pushes that branch and opens its pull
