@@ -9,8 +9,10 @@
 #   - a commit that skips the hooks (`--no-verify`, `-n`);
 #   - a push that skips the hooks, forces (`--force`, `-f`, `+<refspec>`),
 #     pushes every ref (`--all`, `--branches`, `--mirror`), tags (`--tags`,
-#     `--follow-tags`, `refs/tags/…`) or deletes (`--delete`, `-d`, `--prune`,
-#     `:<branch>`); `--force-with-lease` stays allowed, for a rebased branch;
+#     `--follow-tags`, `refs/tags/…`, or a short name that is a tag of the
+#     repository or one a `git tag` earlier in the command creates) or
+#     deletes (`--delete`, `-d`, `--prune`, `:<branch>`); `--force-with-lease`
+#     stays allowed, for a rebased branch;
 #   - a push that does not name its remote and branch, or that targets a
 #     shared branch (main, master, dev, develop) or HEAD;
 #   - every merge of a pull request: `gh pr merge`, and the `gh api` merge
@@ -36,6 +38,12 @@ input=$(cat)
 command -v jq >/dev/null 2>&1 || exit 0
 cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // .tool_input.cmd // empty' 2>/dev/null)
 [ -n "$cmd" ] || exit 0
+# The session's directory, where a push without `git -C` runs.
+cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
+# Names a `git tag` earlier in the same command creates, and the `-C`
+# directory of the git call being read.
+NEW_TAGS=" "
+gdir=""
 
 deny() {
   jq -n --arg r "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse",
@@ -75,9 +83,53 @@ fi
 # quotes become line breaks or spaces, so `bash -c "git push"` is a line too.
 segments=$(printf '%s\n' "$cmd" | tr ';&|()`"' '\n\n\n\n\n\n ' | tr "'" ' ')
 
+# is_tag <name>: a tag the same command creates, or one of the repository the
+# push runs in (`git -C`, else the session's directory). show-ref reads one
+# exact ref: no revision syntax (`v1~0`), and it runs nothing of the
+# repository's config. A lookup that fails (no repository) finds no tag.
+is_tag() {
+  local dir="${gdir:-${cwd:-.}}"
+  case "$NEW_TAGS" in *" $1 "*) return 0 ;; esac
+  case "$dir" in /*) ;; *) [ -n "$cwd" ] && dir="$cwd/$dir" ;; esac
+  git -C "$dir" show-ref --verify -q "refs/tags/$1" 2>/dev/null
+}
+
+# add_gdir <dir>: a `git -C <dir>`, `~` and `$HOME` expanded; a relative one
+# chains on the one before, as git does.
+add_gdir() {
+  local d="$1"
+  case "$d" in
+    \~ | \~/*) d="$HOME${d#\~}" ;;
+    '$HOME' | '$HOME/'*) d="$HOME${d#\$HOME}" ;;
+    '${HOME}' | '${HOME}/'*) d="$HOME${d#\$\{HOME\}}" ;;
+  esac
+  case "$d" in
+    /*) gdir="$d" ;;
+    *) gdir="${gdir:+$gdir/}$d" ;;
+  esac
+}
+
+# note_tags <args…>: the arguments after `tag`. The name is the first word
+# that is neither an option nor an option's value; a listing, deletion or
+# check before it creates nothing. A message split on its spaces is skipped
+# as the -m value's first word only: a message before the name may yield a
+# wrong name, never hide the real one when it comes first.
+note_tags() {
+  local a skip=0
+  for a in "$@"; do
+    if [ "$skip" = 1 ]; then skip=0; continue; fi
+    case "$a" in
+      -l | --list | -d | --delete | -v | --verify | --contains | --no-contains | --merged | --no-merged | --points-at) return ;;
+      -m | -F | -u | --message | --file | --local-user | --cleanup | --sort | --format) skip=1 ;;
+      -*) ;;
+      *) NEW_TAGS="$NEW_TAGS$a "; return ;;
+    esac
+  done
+}
+
 # check_push <args…>: the arguments after `push`.
 check_push() {
-  local a dst src npos=0 skip=0 refs=""
+  local a n dst src npos=0 skip=0 refs=""
   for a in "$@"; do
     if [ "$skip" = 1 ]; then skip=0; continue; fi
     case "$a" in
@@ -101,12 +153,23 @@ check_push() {
       +*) deny "a forced refspec ($a) is done by the owner (git-guard)" ;;
     esac
     dst="${a##*:}"
+    src="$a"
     case "$a" in
       *:*)
         src="${a%%:*}"
         [ -n "$src" ] || deny "deleting a remote branch ($a) is done by the owner (git-guard)"
         ;;
     esac
+    # A tag as the source or the destination: by its full ref
+    # (refs/tags/v1:x), its `tags/` form, or its short name (v1.0.0).
+    for n in "$src" "$dst"; do
+      case "$n" in
+        refs/tags/* | tags/*) deny "pushing a tag ($n) is done by the owner (git-guard)" ;;
+        refs/* | HEAD | @) continue ;;
+      esac
+      is_tag "$n" && deny "pushing a tag ($n) is done by the owner (git-guard)"
+      [ "$src" = "$dst" ] && break
+    done
     case "$dst" in
       refs/tags/*) deny "pushing a tag ($a) is done by the owner (git-guard)" ;;
       refs/heads/*) dst="${dst#refs/heads/}" ;;
@@ -138,10 +201,12 @@ while IFS= read -r line; do
       *) shift; continue ;;
     esac
     shift
+    gdir=""
     # git's global options, the value-taking ones with their argument.
     while [ "$#" -gt 0 ]; do
       case "$1" in
-        -C | -c | --git-dir | --work-tree | --namespace | --exec-path | --config-env) shift; [ "$#" -gt 0 ] && shift ;;
+        -C) shift; [ "$#" -gt 0 ] && { add_gdir "$1"; shift; } ;;
+        -c | --git-dir | --work-tree | --namespace | --exec-path | --config-env) shift; [ "$#" -gt 0 ] && shift ;;
         -*) shift ;;
         *) break ;;
       esac
@@ -150,6 +215,7 @@ while IFS= read -r line; do
     case "$1" in
       push) shift; check_push "$@"; break ;;
       commit) shift; check_commit "$@"; break ;;
+      tag) shift; note_tags "$@"; break ;;
     esac
   done
 done <<<"$segments"

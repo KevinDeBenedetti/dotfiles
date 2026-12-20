@@ -351,19 +351,19 @@ Changes made in the working copy go live only after review, commit and
 
 ### Hooks
 
-| Event              | Command              | Purpose                                                                                                            |
-| ------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `PreToolUse`       | `git-guard.sh`       | Blocks a push to a shared branch or `HEAD`, without a named branch, forced, of tags or deleting, `--no-verify`, any merge or approval of a pull request |
-| `PreToolUse`       | inline `jq` + `grep` | Blocks mutating `kubectl` verbs — kubectl is read-only for agents                                                  |
-| `PreToolUse`       | inline `jq` + `grep` | Blocks `kubectl … get secret(s)` whatever the flags, namespace or `rtk` prefix — deny rules only match plain forms |
-| `PreToolUse`       | `rtk hook claude`    | Rewrites Bash commands through `rtk` for token-optimized output                                                    |
-| `Stop`             | `docs-sync-check.sh` | Code changed but neither `docs/` nor `README.md` did → asks for the `docs-hub` / `readme` skills, once per turn    |
-| `Stop`             | `next-steps.sh`      | Shows the next steps (branch, re-stage, commit, push, `/pr`, blocked or next task, triage) and `🖐 Manual` steps    |
-| `SessionStart`     | `skill-context.sh`   | Tells Claude which skills to load unasked (`worktree` in a worktree) and to branch off a shared branch first       |
-| `SessionStart`     | `worktree-env.sh`    | In a linked worktree, links the main checkout's env files (`wt env`) and names them to Claude                      |
-| `SessionStart`     | `agent-signing.sh`   | Points the session's git at `~/.config/git/agent.gitconfig`, so its commits are signed with the agent key          |
-| `UserPromptSubmit` | `skill-router.sh`    | Names the skills a prompt matches (at most two); the next git step after yours; renames the session's branch      |
-| `PermissionRequest`, `PermissionDenied` | `permission-log.sh` | Logs each permission prompt and each auto mode classifier denial to `~/.claude/permission-log.jsonl`; decides nothing |
+| Event                                   | Command              | Purpose                                                                                                                                                                               |
+| --------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PreToolUse`                            | `git-guard.sh`       | Blocks a push to a shared branch or `HEAD`, without a named branch, forced, of tags (a tag's short name included) or deleting, `--no-verify`, any merge or approval of a pull request |
+| `PreToolUse`                            | inline `jq` + `grep` | Blocks mutating `kubectl` verbs — kubectl is read-only for agents                                                                                                                     |
+| `PreToolUse`                            | inline `jq` + `grep` | Blocks `kubectl … get secret(s)` whatever the flags, namespace or `rtk` prefix — deny rules only match plain forms                                                                    |
+| `PreToolUse`                            | `rtk hook claude`    | Rewrites Bash commands through `rtk` for token-optimized output                                                                                                                       |
+| `Stop`                                  | `docs-sync-check.sh` | Code changed but neither `docs/` nor `README.md` did → asks for the `docs-hub` / `readme` skills, once per turn                                                                       |
+| `Stop`                                  | `next-steps.sh`      | Shows the next steps (branch, re-stage, commit, push, `/pr`, blocked or next task, triage) and `🖐 Manual` steps                                                                       |
+| `SessionStart`                          | `skill-context.sh`   | Tells Claude which skills to load unasked (`worktree` in a worktree) and to branch off a shared branch first                                                                          |
+| `SessionStart`                          | `worktree-env.sh`    | In a linked worktree, links the main checkout's env files (`wt env`) and names them to Claude                                                                                         |
+| `SessionStart`                          | `agent-signing.sh`   | Points the session's git at `~/.config/git/agent.gitconfig`, so its commits are signed with the agent key                                                                             |
+| `UserPromptSubmit`                      | `skill-router.sh`    | Names the skills a prompt matches (at most two); the next git step after yours; renames the session's branch                                                                          |
+| `PermissionRequest`, `PermissionDenied` | `permission-log.sh`  | Logs each permission prompt and each auto mode classifier denial to `~/.claude/permission-log.jsonl`; decides nothing                                                                 |
 
 `git-guard.sh` lets the agent commit, push a branch of its own
 (`git push -u origin <branch>`, `--force-with-lease` after a rebase) and open

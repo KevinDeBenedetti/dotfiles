@@ -149,6 +149,46 @@ assert_hook_guards_git() {
   refute_output --partial '"deny"'
 }
 
+@test "git-guard refuses a tag pushed by its short name, existing or created in the same command" {
+  local hook="$CONFIG_DIR/claude/hooks/git-guard.sh" r="$BATS_TEST_TMPDIR/r" c
+  # A repository with a tag v1.0.0 and a branch named like a version, built
+  # without the machine's git config (it may sign tags and commits).
+  export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+  "$G" init -q "$r"
+  "$G" -C "$r" -c user.name=t -c user.email=t@example.com commit -q --allow-empty -m init
+  "$G" -C "$r" tag v1.0.0
+  "$G" -C "$r" branch release-1.0
+  # guard_in <cwd> <command>: the hook input carries the session's directory.
+  guard_in() { jq -n --arg d "$1" --arg c "$2" '{tool_name: "Bash", cwd: $d, tool_input: {command: $c}}' | bash "$hook"; }
+  for c in "$G push origin v1.0.0" "$G push -u origin v1.0.0" "$G push origin v1.0.0:v1.0.0" \
+    "$G push origin feat:v1.0.0" "$G push origin refs/tags/v1.0.0:x" "$G push origin tags/v1.0.0" \
+    "$G tag v2 && $G push origin v2" "$G tag -a v3 -m 'v3' && $G push origin v3" \
+    "$G tag -a v4 -m '-v' && $G push origin v4" "$G tag -a v5 -m 'see -d' && $G push origin v5"; do
+    run guard_in "$r" "$c"
+    assert_output --partial '"deny"' || { echo "not denied: $c" >&2; return 1; }
+  done
+  # From elsewhere, through -C: absolute, relative to the session's
+  # directory, chained as git chains them.
+  for c in "$G -C $r push origin v1.0.0" "$G -C r push origin v1.0.0" "$G -C $BATS_TEST_TMPDIR -C r push origin v1.0.0"; do
+    run guard_in "$BATS_TEST_TMPDIR" "$c"
+    assert_output --partial '"deny"' || { echo "not denied: $c" >&2; return 1; }
+  done
+  # An input without a working directory: the hook's own directory.
+  run bash -c "cd '$r' && jq -n --arg c '$G push origin v1.0.0' '{tool_input: {command: \$c}}' | bash '$hook'"
+  assert_output --partial '"deny"'
+  # Copilot's guard runs the same script.
+  run bash -c "jq -n --arg d '$r' --arg c '$G push origin v1.0.0' '{tool_name: \"Bash\", cwd: \$d, tool_input: {command: \$c}}' | bash '$CONFIG_DIR/copilot/hooks/agent-guard.sh'"
+  assert_output --partial '"deny"'
+  # Branch pushes stay allowed: a version-like branch, a message or a listing
+  # naming the branch, a revision of a tag pushed to a branch.
+  for c in "$G push origin release-1.0" "$G push -u origin fix/42-retry" "$G tag -l && $G push origin release-1.0" \
+    "$G tag -a v9 -m 'notes for feat' && $G push -u origin feat" "$G tag --contains feat && $G push origin feat" \
+    "$G push origin v1.0.0~0:refs/heads/v1b"; do
+    run guard_in "$r" "$c"
+    refute_output --partial '"deny"' || { echo "wrongly denied: $c" >&2; return 1; }
+  done
+}
+
 @test "agent-guard runs git-guard, linked next to it" {
   assert_equal "$(readlink "$CONFIG_DIR/copilot/hooks/git-guard.sh")" ../../claude/hooks/git-guard.sh
   assert_hook_guards_git "bash '$CONFIG_DIR/copilot/hooks/agent-guard.sh'"
