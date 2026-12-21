@@ -318,6 +318,10 @@ source "$HELPERS_DIR/dotfiles.sh"
 # shellcheck source=../helpers/terminal.sh
 source "$HELPERS_DIR/terminal.sh"
 
+# iTerm2 default profile: a preference of iTerm2, not a file (macOS only).
+# shellcheck source=../helpers/iterm2.sh
+source "$HELPERS_DIR/iterm2.sh"
+
 # Link dotfiles
 if [[ "$COPY_DOTFILES" = "true" ]]; then
   printf '%b' "\n${red}${i}.${no_color} Link dotfiles\n\n"
@@ -332,6 +336,7 @@ if [[ "$COPY_DOTFILES" = "true" ]]; then
   create_local_stubs
   install_vscode_config "$CONFIG_DIR" "$HOME/Library/Application Support/Code/User"
   install_terminal_profiles "$CONFIG_DIR"
+  install_iterm2_default_profile "$CONFIG_DIR"
 fi
 
 

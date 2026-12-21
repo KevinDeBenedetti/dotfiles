@@ -5,7 +5,7 @@ title: Terminal
 # Terminal
 
 Profiles of the macOS Terminal.app: Catppuccin colours and JetBrains Mono Nerd
-Font.
+Font. [iTerm2](./iterm2.md) has a profile with the same colours and font.
 
 ## Installation
 
@@ -53,7 +53,7 @@ then run the step again.
 ::: tip
 Terminal.app cannot follow the macOS light and dark appearance by itself: pick
 `Catppuccin Latte` in Terminal > Settings > Profiles (Default) for a light
-terminal.
+terminal. The [iTerm2](./iterm2.md) profile follows it.
 :::
 
 ## Settings
