@@ -64,10 +64,11 @@ git config dotfiles.worktreeEnv ".env .env.local apps/web/.env"
 ```
 
 A value that must differ in one worktree goes on the command line, for that
-run only, never into the linked file, which is the main checkout's:
+run only, never into the linked file, which is the main checkout's. Here,
+the web app of a project in slot 3, run from its second worktree (see below):
 
 ```sh
-PORT=3001 npm run dev
+PORT=20302 npm run dev
 ```
 
 ## Run the app
@@ -82,7 +83,8 @@ submodules, which every test file loads.
 Run the app from the worktree, on the main checkout's services (databases,
 containers): the linked env files point to them, so no second stack is
 started. Since every worktree shares them, a schema migration waits for your
-go-ahead. The app's port follows `~/.claude/dev-ports.md`.
+go-ahead. The app's port follows the dev-ports convention
+(`config/agents/dev-ports.md`, linked to `~/.claude/dev-ports.md`).
 
 The `worktree` agent skill gives the agents these rules (see
 [Skills](./skills.md#existing-skills)).

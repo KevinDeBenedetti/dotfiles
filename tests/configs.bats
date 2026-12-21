@@ -49,7 +49,8 @@ setup() {
            opencode/plugins/git-guard.ts claude/hooks/git-guard.sh \
            ollama/launchd/local.ollama-env.plist \
            opencode/opencode.json ssh/config skills/debug-action/SKILL.md \
-           skills/explain/SKILL.md agents/AGENTS.md claude/CLAUDE.md; do
+           skills/explain/SKILL.md agents/AGENTS.md agents/dev-ports.md \
+           claude/CLAUDE.md; do
     assert_file_exists "$CONFIG_DIR/$f"
   done
 }
