@@ -50,7 +50,7 @@ setup() {
            ollama/launchd/local.ollama-env.plist \
            opencode/opencode.json ssh/config skills/debug-action/SKILL.md \
            skills/explain/SKILL.md agents/AGENTS.md agents/dev-ports.md \
-           claude/CLAUDE.md; do
+           claude/CLAUDE.md iterm2/catppuccin.json; do
     assert_file_exists "$CONFIG_DIR/$f"
   done
 }

@@ -33,7 +33,7 @@ run_link_shared_configs() {
   assert_symlink_to "$CONFIG_DIR/shell/functions.sh" "$FAKE_HOME/.config/dotfiles/functions.sh"
 }
 
-@test "link_shared_configs links no Ghostty config (the terminal is Terminal.app)" {
+@test "link_shared_configs links no Ghostty config" {
   run run_link_shared_configs
   assert_success
   assert_not_exists "$FAKE_HOME/.config/ghostty"
@@ -388,4 +388,48 @@ vscode_user_in_fake_home() {
     run grep -nE '(cp|gsed|sed -i).*\.zshrc' "$REPO_ROOT/$f"
     assert_failure
   done
+}
+
+# link_shared_configs_on <kernel>: link_shared_configs as on that platform.
+link_shared_configs_on() {
+  env -u XDG_STATE_HOME HOME="$FAKE_HOME" bash -c \
+    "source '$REPO_ROOT/os/helpers/links.sh'; uname() { echo '$1'; }; link_shared_configs '$CONFIG_DIR'"
+}
+
+@test "link_shared_configs links the iTerm2 profile into iTerm2's DynamicProfiles folder on macOS" {
+  # iTerm2 need not have run yet: the folder is created for it.
+  mkdir -p "$FAKE_HOME/Applications/iTerm.app"
+  run link_shared_configs_on Darwin
+  assert_success
+  assert_symlink_to "$CONFIG_DIR/iterm2/catppuccin.json" \
+    "$FAKE_HOME/Library/Application Support/iTerm2/DynamicProfiles/catppuccin.json"
+}
+
+@test "link_shared_configs moves a copy of the iTerm2 profile out of the DynamicProfiles folder" {
+  # iTerm2 loads every file of the folder: a backup left beside the link would
+  # be a second profile with the same GUID.
+  local profiles="$FAKE_HOME/Library/Application Support/iTerm2/DynamicProfiles"
+  mkdir -p "$FAKE_HOME/Applications/iTerm.app" "$profiles"
+  echo '{"Profiles": []}' > "$profiles/catppuccin.json"
+  run link_shared_configs_on Darwin
+  assert_success
+  assert_symlink_to "$CONFIG_DIR/iterm2/catppuccin.json" "$profiles/catppuccin.json"
+  run ls -A "$profiles"
+  assert_output "catppuccin.json"
+  run bash -c "cat '$FAKE_HOME/.local/state/dotfiles/backup/Library/Application Support/iTerm2/DynamicProfiles'/catppuccin.json.*"
+  assert_output '{"Profiles": []}'
+}
+
+@test "link_shared_configs links no iTerm2 profile on a Mac without iTerm2" {
+  [ -d /Applications/iTerm.app ] && skip "iTerm2 is installed on this machine"
+  run link_shared_configs_on Darwin
+  assert_success
+  assert_not_exists "$FAKE_HOME/Library/Application Support/iTerm2"
+}
+
+@test "link_shared_configs links no iTerm2 profile on Linux" {
+  mkdir -p "$FAKE_HOME/Applications/iTerm.app"
+  run link_shared_configs_on Linux
+  assert_success
+  assert_not_exists "$FAKE_HOME/Library/Application Support/iTerm2"
 }

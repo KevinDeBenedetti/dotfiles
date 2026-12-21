@@ -88,6 +88,28 @@ link_vscode_configs() {
   done
 }
 
+# Whether iTerm2 is installed: its cask puts it in /Applications.
+iterm2_installed() {
+  [ -d /Applications/iTerm.app ] || [ -d "$HOME/Applications/iTerm.app" ]
+}
+
+# link_iterm2_profile <file>: link a Dynamic Profile file into iTerm2's
+# DynamicProfiles folder. A regular file of that name is moved out of the
+# folder, under ~/.local/state/dotfiles/backup/, not backed up beside the
+# link: iTerm2 would load the backup as a second profile with the same GUID.
+link_iterm2_profile() {
+  local src="$1" dest backup
+  dest="$HOME/Library/Application Support/iTerm2/DynamicProfiles/$(basename "$1")"
+  mkdir -p "$(dirname "$dest")"
+  if [ -f "$dest" ] && [ ! -L "$dest" ]; then
+    backup="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/backup/${dest#"$HOME"/}.$(date +%Y%m%d%H%M%S)"
+    mkdir -p "$(dirname "$backup")"
+    mv "$dest" "$backup"
+    printf '[backup] Moved %s to %s\n' "$dest" "$backup"
+  fi
+  ln -sfn "$src" "$dest"
+}
+
 # Link every shared config file into $HOME. $1 = path to the repo's config/ dir.
 link_shared_configs() {
   local config_dir="$1"
@@ -125,6 +147,14 @@ link_shared_configs() {
 
   # Starship prompt (its default location; .zshrc starts it when installed)
   link_with_backup "$config_dir/starship/starship.toml" "$HOME/.config/starship.toml"
+
+  # iTerm2 profile (only on a Mac with iTerm2), a Dynamic Profile: iTerm2
+  # loads the files of this folder, a link included, and reloads them on a
+  # change. The folder is created for an iTerm2 that has not run yet.
+  # os/helpers/iterm2.sh makes the profile the default one.
+  if [ "$(uname -s)" = "Darwin" ] && iterm2_installed; then
+    link_iterm2_profile "$config_dir/iterm2/catppuccin.json"
+  fi
 
   # SSH client config. The drop-in dir ~/.ssh/config.d/ holds ALL host-specific
   # entries (infra hosts with real IPs, internal servers) as LOCAL UNVERSIONED

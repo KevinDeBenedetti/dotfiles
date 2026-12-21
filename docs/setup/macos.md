@@ -78,7 +78,8 @@ Core CLI tools installed via Homebrew. Split into lite (always) and additional (
 | [`gh`](https://cli.github.com)                                                    | GitHub CLI; the issue and pull request skills run through it            |
 | [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager) | HTTPS Git credential helper behind `credential.helper = manager` (cask) |
 | [`helm`](https://helm.sh)                                                         | Kubernetes package manager                                              |
-| JetBrains Mono Nerd Font                                                          | Font of the Terminal.app profiles of `config/terminal/` (cask)          |
+| [iTerm2](https://iterm2.com/)                                                     | Terminal, with the profile of `config/iterm2/` (cask)                   |
+| JetBrains Mono Nerd Font                                                          | Font of the Terminal.app and iTerm2 profiles (cask)                     |
 | [`kubectl`](https://kubernetes.io/docs/reference/kubectl/)                        | Kubernetes command-line client                                          |
 | [`rtk`](https://github.com/rtk-ai/rtk)                                            | Compresses command output for AI agents (hooked into the three tools)   |
 | [`sshs`](https://github.com/quantumsheep/sshs)                                    | Interactive SSH host selector (reads `~/.ssh/config`)                   |
@@ -173,6 +174,7 @@ Running `-d` symlinks (or copies) config files from the repository into `$HOME`.
 | `config/git/agent.gitconfig`    | `~/.config/git/agent.gitconfig`                               | symlink  |
 | `config/starship/starship.toml` | `~/.config/starship.toml`                                     | symlink  |
 | `config/terminal/*.terminal`    | Terminal.app profiles (`com.apple.Terminal`)                  | import⁴  |
+| `config/iterm2/catppuccin.json` | `~/Library/Application Support/iTerm2/DynamicProfiles/`       | symlink⁵ |
 | `config/proto/.prototools`      | `~/.proto/.prototools`                                        | symlink  |
 | `config/oh-my-zsh/*.zsh-theme`  | `~/.oh-my-zsh/custom/themes/`                                 | symlink  |
 | `config/shell/*`                | `~/.config/dotfiles/`                                         | symlink  |
@@ -204,6 +206,8 @@ Running `-d` symlinks (or copies) config files from the repository into `$HOME`.
 > ³ Only for a user-invoked skill (a slash command): see [Agent Skills](../config/skills.md#invocation).
 >
 > ⁴ Imported, not linked: Terminal.app keeps its profiles in its own preferences. See [Terminal](../config/terminal.md).
+>
+> ⁵ Only when iTerm2 is installed. The step also makes it the default profile of iTerm2. See [iTerm2](../config/iterm2.md).
 
 ::: tip
 These links point at the checkout the init script ran from. Run it from a clean

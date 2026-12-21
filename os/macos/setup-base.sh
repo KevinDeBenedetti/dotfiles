@@ -52,8 +52,12 @@ install_lite_setup() {
   # linked config/git/.gitconfig afterwards.
   install_cask git-credential-manager
 
-  # The Nerd Font of the Terminal.app profiles (config/terminal/)
+  # The Nerd Font of the Terminal.app profiles (config/terminal/) and of the
+  # iTerm2 profile (config/iterm2/)
   install_cask font-jetbrains-mono-nerd-font
+
+  # iTerm2: its profile is config/iterm2/catppuccin.json
+  install_cask iterm2
 }
 
 install_additional_setup() {
