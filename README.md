@@ -30,10 +30,10 @@
 <!-- x-release-please-start-version -->
 ```sh
 # macOS
-bash <(curl -fsSL https://raw.githubusercontent.com/KevinDeBenedetti/dotfiles/v0.25.3/os/macos/init.sh) -a
+bash <(curl -fsSL https://raw.githubusercontent.com/KevinDeBenedetti/dotfiles/v0.26.0/os/macos/init.sh) -a
 
 # Debian
-bash <(curl -fsSL https://raw.githubusercontent.com/KevinDeBenedetti/dotfiles/v0.25.3/os/debian/init.sh) -a
+bash <(curl -fsSL https://raw.githubusercontent.com/KevinDeBenedetti/dotfiles/v0.26.0/os/debian/init.sh) -a
 ```
 <!-- x-release-please-end -->
 

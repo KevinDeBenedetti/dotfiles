@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.26.0](https://github.com/KevinDeBenedetti/dotfiles/compare/v0.25.3...v0.26.0) (2026-12-21)
+
+
+### Features
+
+* **agents:** version the dev-ports convention with a port per worktree ([50c8db6](https://github.com/KevinDeBenedetti/dotfiles/commit/50c8db67e6c9da1bb41d50ca9219f59037fba0c3)), closes [#205](https://github.com/KevinDeBenedetti/dotfiles/issues/205)
+* **iterm2:** add the iTerm2 profile with Catppuccin colours ([c6fe156](https://github.com/KevinDeBenedetti/dotfiles/commit/c6fe156c30a9f940c93715458b0e1a1cc7c8c863))
+
 ## [0.25.3](https://github.com/KevinDeBenedetti/dotfiles/compare/v0.25.2...v0.25.3) (2026-12-20)
 
 
