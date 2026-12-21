@@ -161,6 +161,8 @@ link_shared_configs() {
     link_with_backup "$config_dir/claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
     link_with_backup "$config_dir/agents/AGENTS.md" "$HOME/.config/opencode/AGENTS.md"
     link_with_backup "$config_dir/agents/AGENTS.md" "$HOME/.copilot/copilot-instructions.md"
+    # The dev-ports convention the rules point to, at the one path they name.
+    link_with_backup "$config_dir/agents/dev-ports.md" "$HOME/.claude/dev-ports.md"
   fi
 
   # Claude Code hook scripts → ~/.claude/hooks/, linked one by one (the dir

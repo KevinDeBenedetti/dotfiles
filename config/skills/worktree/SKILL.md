@@ -72,9 +72,9 @@ go-ahead.
   Start no second stack.
 - The services are shared with every other worktree: a schema migration or a
   data reset needs the owner's go-ahead first.
-- Port: pick the app's port as `~/.claude/dev-ports.md` says, one the main
-  checkout and the other worktrees do not use, and pass it on the command
-  line as above.
+- Port: the app's base port plus the worktree's index, as
+  `~/.claude/dev-ports.md` says ("Worktrees"), passed on the command line as
+  above.
 
 ## Clean up
 

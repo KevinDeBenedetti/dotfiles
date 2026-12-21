@@ -133,6 +133,12 @@ run_link_shared_configs() {
   assert_symlink_to "$rules" "$FAKE_HOME/.copilot/copilot-instructions.md"
 }
 
+@test "link_shared_configs links the dev-ports convention the agent rules point to" {
+  run run_link_shared_configs
+  assert_success
+  assert_symlink_to "$CONFIG_DIR/agents/dev-ports.md" "$FAKE_HOME/.claude/dev-ports.md"
+}
+
 @test "link_shared_configs backs up an existing global rules file before linking" {
   mkdir -p "$FAKE_HOME/.claude"
   echo "mine" > "$FAKE_HOME/.claude/CLAUDE.md"

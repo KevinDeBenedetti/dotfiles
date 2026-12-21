@@ -18,6 +18,7 @@ Skills for AI coding assistants, written once and exposed to **Claude Code**,
 | `config/claude/CLAUDE.md`        | `~/.claude/CLAUDE.md`                    | symlink             |
 | `config/agents/AGENTS.md`        | `~/.config/opencode/AGENTS.md`           | symlink             |
 | `config/agents/AGENTS.md`        | `~/.copilot/copilot-instructions.md`     | symlink             |
+| `config/agents/dev-ports.md`     | `~/.claude/dev-ports.md`                 | symlink             |
 
 > ¹ Only for a [user-invoked](#invocation) skill.
 

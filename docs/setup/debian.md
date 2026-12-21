@@ -332,6 +332,7 @@ Running `-d` symlinks (or copies) config files from the repository into `$HOME`.
 | `config/claude/CLAUDE.md`       | `~/.claude/CLAUDE.md`                     | symlink  |
 | `config/agents/AGENTS.md`       | `~/.config/opencode/AGENTS.md`            | symlink  |
 | `config/agents/AGENTS.md`       | `~/.copilot/copilot-instructions.md`      | symlink  |
+| `config/agents/dev-ports.md`    | `~/.claude/dev-ports.md`                  | symlink  |
 | `config/opencode/opencode.json` | `~/.config/opencode/opencode.json`        | symlink  |
 | `config/opencode/plugins/*`     | `~/.config/opencode/plugins/`             | symlink⁴ |
 | `config/copilot/hooks/*`        | `~/.copilot/hooks/`                       | symlink⁴ |
