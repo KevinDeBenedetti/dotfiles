@@ -114,9 +114,6 @@ jobs:
       # No dependency lockfile to scan; the next breaking release of
       # github-workflows turns the OSV scan on by default.
       run-osv-scan: false
-      # Deprecated, and dropped by that same release: delete it with the pin
-      # bump. Until then it stays, as the npm audit it turns off defaults to on.
-      run-node-audit: false # no npm dependencies
       run-codeql: false     # shell scripts are not supported by CodeQL
 
   bot-check:
