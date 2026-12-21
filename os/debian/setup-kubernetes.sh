@@ -58,7 +58,7 @@ install_kubectl() {
   # kubectl works against clusters one minor older or newer. Renovate moves
   # this pin to each new minor (renovate.json maps v1.37.2 to v1.37).
   # renovate: datasource=github-releases depName=kubernetes/kubernetes
-  local version="v1.37"
+  local version="v1.38"
   # pkgs.k8s.io only redirects here, and served an expired certificate
   # (2026-11-30): apt and the key go to the package CDN itself. The key is
   # still checked against its pinned fingerprint, and apt every package
