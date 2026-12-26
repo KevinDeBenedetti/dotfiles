@@ -808,7 +808,6 @@
       "effortLevel": "medium"
     }
   },
-  "advisorModel": "fable",
   "tui": "fullscreen",
   "theme": "dark-ansi",
   "switchModelsOnFlag": true,
