@@ -1212,12 +1212,16 @@ PY
   assert_equal "${#lines[@]}" "$(grep -c '^rev = ' "$REPO_ROOT/prek.toml")"
 }
 
-# --- Agent instructions (AGENTS.md / CLAUDE.md) ---
+# --- Agent instructions (AGENTS.md) ---
 
-@test "AGENTS.md exists and CLAUDE.md imports it" {
+@test "AGENTS.md is the only project instruction file, for every tool" {
   assert_file_exists "$REPO_ROOT/AGENTS.md"
-  run grep -qx '@AGENTS.md' "$REPO_ROOT/CLAUDE.md"
-  assert_success
+  # Any of these makes Claude Code skip AGENTS.md.
+  assert_not_exists "$REPO_ROOT/CLAUDE.md"
+  assert_not_exists "$REPO_ROOT/.claude/CLAUDE.md"
+  # An import syntax the other tools do not expand stays out of it.
+  run grep -n '^@' "$REPO_ROOT/AGENTS.md"
+  assert_failure
 }
 
 # --- Global agent rules (Claude Code, OpenCode, VS Code Copilot) ---

@@ -1,8 +1,8 @@
 # AGENTS.md
 
-Personal macOS / Debian dotfiles and bootstrap scripts. Tool-neutral guide for
-AI coding agents (Claude Code, OpenCode, VS Code Copilot). Claude Code reaches
-it through [`CLAUDE.md`](CLAUDE.md).
+Personal macOS / Debian dotfiles and bootstrap scripts. The single guide
+for every AI coding agent: keep it tool-neutral, and add no `CLAUDE.md` beside
+it (Claude Code would then skip this file).
 
 ## Commands
 
@@ -26,6 +26,8 @@ fresh clone or in a new worktree; `make help` lists every target). Docker target
   files are write-denied). A rule outside the
   source (hooks, sandbox network, the Kubernetes Secret reads) is changed by
   hand in all of them together, with `tests/agent-hooks.bats`.
+- `config/claude/settings.json` is write-denied to agents: propose the exact
+  edit to the owner instead of working around it.
 - `managed-settings.json` is installed as a root-owned **copy**
   (`scripts/install-managed-settings.sh`), never a symlink. Mention that it
   must be re-installed after editing it.
