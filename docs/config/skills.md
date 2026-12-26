@@ -180,7 +180,7 @@ commit and push a branch of their own and open its pull request, the owner
 merges, everything written reads as the owner's own work,
 secrets stay unread, `kubectl` is read-only. It is linked to the user-level
 instruction file of each tool (table above), so the three read the same text
-on every session. A project's own `AGENTS.md` / `CLAUDE.md` adds to it.
+on every session. A project's own `AGENTS.md` adds to it.
 
 Claude Code reads it through an entry file of its own:
 `config/claude/CLAUDE.md`, linked to `~/.claude/CLAUDE.md`, imports

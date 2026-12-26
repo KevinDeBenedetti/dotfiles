@@ -67,14 +67,20 @@ User-level Claude Code settings and the system-wide managed policy.
 > policy (`scripts/install-managed-settings.sh`) and `make test`. Agents may not
 > write the Claude files: the owner runs `--write`.
 
-## Project instructions (`AGENTS.md` / `CLAUDE.md`)
+## Project instructions (`AGENTS.md`)
 
-The repo root carries its own agent instructions: `AGENTS.md` is the
-tool-neutral source (read natively by OpenCode and Copilot), and `CLAUDE.md`
-only imports it with `@AGENTS.md` (Claude Code does not read `AGENTS.md` on its
-own) and adds Claude-specific notes, including when to invoke the shared
-skills. Edit `AGENTS.md`, not `CLAUDE.md`, for anything that applies to every
-tool.
+The repo root carries one instruction file, `AGENTS.md`, shared by every coding
+agent. Claude Code
+[reads it directly](https://code.claude.com/docs/en/memory) from v2.1.277, as
+do OpenCode, Copilot, Codex and Grok.
+
+::: warning
+By default, Claude Code skips `AGENTS.md` when a `CLAUDE.md`,
+`.claude/CLAUDE.md` or `CLAUDE.local.md` exists in the working directory or
+above it: do not add one. The user-level `~/.claude/CLAUDE.md` does not count,
+and stays: it is how the [global rules](./skills.md#global-rules) reach Claude
+Code.
+:::
 
 ## Managed settings — why a copy, not a symlink
 

@@ -1,8 +1,8 @@
 # Global agent rules
 
 Rules of the owner of this machine, for every project and every AI coding
-agent (Claude Code, OpenCode, VS Code Copilot). A project's own `AGENTS.md` /
-`CLAUDE.md` adds to them and wins on what is specific to that project.
+agent. A project's own `AGENTS.md` (or `CLAUDE.md`, where it still has one)
+adds to them and wins on what is specific to that project.
 
 <!-- Single source: config/agents/AGENTS.md in the dotfiles repository, linked
      by os/helpers/links.sh to ~/.claude/AGENTS.md (imported by CLAUDE.md),
